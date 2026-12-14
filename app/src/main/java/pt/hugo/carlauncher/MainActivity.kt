@@ -1,0 +1,183 @@
+package pt.hugo.carlauncher
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.SeekBar
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class MainActivity : Activity() {
+    private lateinit var gauge: GaugeView
+    private lateinit var doors: DoorsView
+    private lateinit var doorText: TextView
+    private lateinit var odo: TextView
+    private lateinit var source: TextView
+    private lateinit var art: ImageView
+    private lateinit var title: TextView
+    private lateinit var artist: TextView
+    private lateinit var access: TextView
+    private lateinit var progress: SeekBar
+    private lateinit var pos: TextView
+    private lateinit var dur: TextView
+    private lateinit var play: ImageButton
+    private lateinit var clock: TextView
+    private lateinit var date: TextView
+    private lateinit var carplaySub: TextView
+
+    private val h = Handler(Looper.getMainLooper())
+    private val pt = Locale("pt", "PT")
+    private var dragging = false
+
+    private val carListener: (CarData) -> Unit = { d ->
+        gauge.set(d)
+        doors.set(d.doors)
+        doorText.text = d.doors.describe()
+        doorText.setTextColor(getColor(if (d.doors.any) R.color.warn else R.color.mute))
+        odo.text = if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else ""
+        source.text = CarHub.sourceLabel
+    }
+
+    private val mediaListener: (MediaHub.Now) -> Unit = { n -> renderMedia(n) }
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            val now = Date()
+            clock.text = SimpleDateFormat("HH:mm", pt).format(now)
+            date.text = SimpleDateFormat("EEE, d MMM", pt).format(now)
+            updateProgress()
+            h.postDelayed(this, 500)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        gauge = findViewById(R.id.gauge)
+        doors = findViewById(R.id.doors)
+        doorText = findViewById(R.id.doorText)
+        odo = findViewById(R.id.odo)
+        source = findViewById(R.id.source)
+        art = findViewById(R.id.art)
+        title = findViewById(R.id.title)
+        artist = findViewById(R.id.artist)
+        access = findViewById(R.id.access)
+        progress = findViewById(R.id.progress)
+        pos = findViewById(R.id.pos)
+        dur = findViewById(R.id.dur)
+        play = findViewById(R.id.play)
+        clock = findViewById(R.id.clock)
+        date = findViewById(R.id.date)
+        carplaySub = findViewById(R.id.carplaySub)
+
+        play.setOnClickListener { MediaHub.playPause(this) }
+        findViewById<View>(R.id.next).setOnClickListener { MediaHub.next(this) }
+        findViewById<View>(R.id.prev).setOnClickListener { MediaHub.prev(this) }
+        findViewById<View>(R.id.fwd15).setOnClickListener { MediaHub.skipBy(this, 15_000) }
+        findViewById<View>(R.id.back15).setOnClickListener { MediaHub.skipBy(this, -15_000) }
+        access.setOnClickListener { SysScreens.openNotificationAccess(this) }
+
+        progress.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) pos.text = fmt(p.toLong())
+            }
+            override fun onStartTrackingTouch(s: SeekBar) { dragging = true }
+            override fun onStopTrackingTouch(s: SeekBar) {
+                dragging = false
+                MediaHub.seekTo(s.progress.toLong())
+            }
+        })
+
+        findViewById<View>(R.id.carplay).apply {
+            setOnClickListener {
+                if (Prefs.carplayApp.isEmpty()) pick("carplay")
+                else Apps.open(this@MainActivity, Prefs.carplayApp)
+            }
+            setOnLongClickListener { pick("carplay"); true }
+        }
+        findViewById<View>(R.id.bt).apply {
+            setOnClickListener {
+                if (Prefs.bluetoothApp.isEmpty()) pick("bt")
+                else Apps.open(this@MainActivity, Prefs.bluetoothApp)
+            }
+            setOnLongClickListener { pick("bt"); true }
+        }
+        findViewById<View>(R.id.mediaCard).setOnLongClickListener {
+            if (Prefs.bluetoothApp.isNotEmpty()) Apps.open(this, Prefs.bluetoothApp); true
+        }
+        findViewById<View>(R.id.apps).setOnClickListener { startActivity(Intent(this, AppsActivity::class.java)) }
+        findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+    }
+
+    private fun pick(target: String) {
+        startActivity(Intent(this, AppsActivity::class.java).putExtra(AppsActivity.PICK, target))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        OverlayService.show(this, false)
+        MediaHub.refresh(this)
+        CarHub.add(carListener)
+        MediaHub.add(mediaListener)
+        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "Experimental · toca para escolher a app"
+        else "Experimental · " + Apps.label(this, Prefs.carplayApp)
+        h.post(ticker)
+    }
+
+    override fun onPause() {
+        CarHub.remove(carListener)
+        MediaHub.remove(mediaListener)
+        h.removeCallbacks(ticker)
+        OverlayService.show(this, true)
+        super.onPause()
+    }
+
+    // Um launcher não fecha com o botão de voltar.
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {}
+
+    private fun renderMedia(n: MediaHub.Now) {
+        access.visibility = if (MediaHub.hasAccess) View.GONE else View.VISIBLE
+        title.text = n.title ?: if (n.app != null) "A tocar" else "Nada a tocar"
+        artist.text = n.artist ?: if (n.app != null) Apps.label(this, n.app) else "Liga o iPhone por Bluetooth"
+        if (n.art != null) {
+            art.setImageBitmap(n.art); art.setPadding(0, 0, 0, 0)
+        } else {
+            art.setImageResource(R.drawable.ic_music)
+            val p = (22 * resources.displayMetrics.density).toInt()
+            art.setPadding(p, p, p, p)
+        }
+        play.setImageResource(if (n.playing) R.drawable.ic_pause else R.drawable.ic_play)
+        updateProgress()
+    }
+
+    private fun updateProgress() {
+        if (dragging) return
+        val d = MediaHub.now.duration
+        val p = MediaHub.position()
+        if (d > 0 && p >= 0) {
+            progress.visibility = View.VISIBLE
+            progress.isEnabled = MediaHub.canSeek()
+            progress.max = d.toInt()
+            progress.progress = p.coerceAtMost(d).toInt()
+            pos.text = fmt(p)
+            dur.text = fmt(d)
+        } else {
+            progress.visibility = View.INVISIBLE
+            pos.text = ""; dur.text = ""
+        }
+    }
+
+    private fun fmt(ms: Long): String {
+        val s = ms / 1000
+        return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
+        else "%d:%02d".format(s / 60, s % 60)
+    }
+}

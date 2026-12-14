@@ -1,0 +1,51 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+
+android {
+    namespace = "pt.hugo.carlauncher"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "pt.hugo.carlauncher"
+        minSdk = 24
+        // O rádio é Android 10 (API 29). Manter o alvo em 29 evita limites de apps mais recentes.
+        targetSdk = 29
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+    }
+
+    signingConfigs {
+        create("car") {
+            // Chave fixa para o rádio aceitar atualizações por cima. Não protege nada sensível.
+            storeFile = file("carlauncher.jks")
+            storePassword = "carlauncher"
+            keyAlias = "carlauncher"
+            keyPassword = "carlauncher"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("car")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("car")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}

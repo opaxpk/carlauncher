@@ -1,0 +1,50 @@
+package pt.hugo.carlauncher
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** Definições guardadas no rádio. */
+object Prefs {
+    private lateinit var sp: SharedPreferences
+
+    fun init(c: Context) {
+        if (!::sp.isInitialized) sp = c.applicationContext.getSharedPreferences("carlauncher", Context.MODE_PRIVATE)
+    }
+
+    fun str(key: String, def: String = ""): String = sp.getString(key, def) ?: def
+    fun put(key: String, value: String) = sp.edit().putString(key, value).apply()
+    fun bool(key: String, def: Boolean = false): Boolean = sp.getBoolean(key, def)
+    fun put(key: String, value: Boolean) = sp.edit().putBoolean(key, value).apply()
+
+    /** "demo" ou "broadcast". */
+    var source: String
+        get() = str("source", "demo")
+        set(v) = put("source", v)
+
+    var carplayApp: String
+        get() = str("carplay_app")
+        set(v) = put("carplay_app", v)
+
+    var bluetoothApp: String
+        get() = str("bt_app")
+        set(v) = put("bt_app", v)
+
+    var overlay: Boolean
+        get() = bool("overlay", true)
+        set(v) = put("overlay", v)
+
+    /** Campos que a fonte "broadcast" procura nos extras de cada mensagem. */
+    val broadcastKeys = listOf(
+        "bc_action" to "Ações (separadas por vírgula)",
+        "bc_speed" to "Chave da velocidade",
+        "bc_rpm" to "Chave das rotações",
+        "bc_odo" to "Chave dos km totais",
+        "bc_left" to "Chave do pisca esquerdo",
+        "bc_right" to "Chave do pisca direito",
+        "bc_door_fl" to "Chave porta frente esq.",
+        "bc_door_fr" to "Chave porta frente dir.",
+        "bc_door_rl" to "Chave porta trás esq.",
+        "bc_door_rr" to "Chave porta trás dir.",
+        "bc_trunk" to "Chave da mala",
+    )
+}
