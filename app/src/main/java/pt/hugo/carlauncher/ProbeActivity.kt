@@ -1,0 +1,131 @@
+package pt.hugo.carlauncher
+
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * "Investigar CAN": mostra os nomes encontrados dentro da app CAN do rádio e escuta ao vivo
+ * todas as mensagens com esses nomes. Liga o pisca ou abre uma porta com este ecrã aberto.
+ */
+class ProbeActivity : Activity() {
+    private lateinit var live: TextView
+    private val log = ArrayDeque<String>()
+    private var receiver: BroadcastReceiver? = null
+    private val fmt = SimpleDateFormat("HH:mm:ss", Locale.US)
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun text(t: String, size: Float, color: String, bold: Boolean = false) = TextView(this).apply {
+        text = t; textSize = size; setTextColor(Color.parseColor(color))
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+        setPadding(0, dp(4), 0, dp(4))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.parseColor("#0B0D10"))
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        val leftCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val leftScroll = ScrollView(this).apply {
+            isFocusableInTouchMode = true; descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            addView(leftCol)
+        }
+        val rightScroll = ScrollView(this).apply {
+            isFocusableInTouchMode = true; descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            addView(rightCol)
+        }
+        row.addView(leftScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        row.addView(rightScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(16) })
+        setContentView(row)
+
+        leftCol.addView(TextView(this).apply {
+            text = "‹ Voltar"; textSize = 18f; setTextColor(Color.parseColor("#5CC8FF"))
+            minHeight = dp(48); gravity = Gravity.CENTER_VERTICAL
+            setOnClickListener { finish() }
+        })
+        leftCol.addView(text("Mensagens ao vivo", 20f, "#E9EDF1", true))
+        leftCol.addView(text("Deixa este ecrã aberto, liga o pisca, abre uma porta ou acelera parado. Tira foto ao que aparecer aqui.", 14f, "#9AA4AE"))
+        live = text("A preparar…", 14f, "#3DDC84")
+        leftCol.addView(live)
+
+        rightCol.addView(text("Nomes encontrados nas apps do rádio", 20f, "#E9EDF1", true))
+        val found = text("A ler as apps…", 13f, "#9AA4AE")
+        rightCol.addView(found)
+
+        Thread {
+            val results = CanProbe.targets.map { CanProbe.scan(this, it) }
+            val all = results.flatMap { it.strings }
+            val actions = CanProbe.candidateActions(all)
+            val report = buildString {
+                for (r in results) {
+                    append("■ ").append(r.pkg).append('\n')
+                    r.error?.let { append("  erro: ").append(it).append('\n') }
+                    append("  ficheiros: ").append(r.files.joinToString(", ") { it.substringAfterLast('/') }).append('\n')
+                    append("  ").append(r.strings.size).append(" nomes\n\n")
+                    r.strings.take(400).forEach { append(it).append('\n') }
+                    append('\n')
+                }
+            }
+            runOnUiThread {
+                found.text = report
+                listen(actions)
+            }
+        }.start()
+    }
+
+    private fun listen(actions: List<String>) {
+        if (actions.isEmpty()) {
+            live.text = "Não encontrei nomes de mensagens para escutar. Manda-me foto da coluna da direita."
+            return
+        }
+        val f = IntentFilter()
+        actions.forEach { f.addAction(it) }
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val ex = i.extras
+                val line = buildString {
+                    append(fmt.format(Date())).append("  ").append(i.action)
+                    ex?.keySet()?.forEach { k ->
+                        @Suppress("DEPRECATION")
+                        val v = ex.get(k)
+                        val s = when (v) {
+                            is ByteArray -> v.joinToString(" ") { b -> "%02X".format(b) }
+                            is IntArray -> v.joinToString(",")
+                            else -> v.toString()
+                        }
+                        append("\n   ").append(k).append(" = ").append(s.take(120))
+                    }
+                }
+                log.addFirst(line)
+                while (log.size > 40) log.removeLast()
+                live.text = log.joinToString("\n")
+            }
+        }
+        registerReceiver(r, f)
+        receiver = r
+        live.text = "A escutar ${actions.size} mensagens possíveis. Ainda nada recebido."
+    }
+
+    override fun onDestroy() {
+        receiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        super.onDestroy()
+    }
+}

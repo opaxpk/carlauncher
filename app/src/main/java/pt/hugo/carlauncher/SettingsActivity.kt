@@ -123,6 +123,10 @@ class SettingsActivity : Activity() {
         box.addView(TextView(this).apply { text = "Últimos dados recebidos"; textSize = 14f; setTextColor(Color.parseColor("#9AA4AE")); setPadding(0, dp(12), 0, 0) })
         raw = note("")
 
+        heading("Investigar CAN")
+        note("Lê a app CAN do rádio (com.can.activity) à procura dos nomes das mensagens e escuta-as ao vivo.")
+        button("Abrir Investigar CAN") { startActivity(Intent(this, ProbeActivity::class.java)) }
+
         heading("Diagnóstico")
         note("Apps do rádio que parecem tratar do CAN, Bluetooth ou CarPlay, com as peças que expõem. Tira uma foto a esta lista e manda-ma.")
         note(diagnostics())

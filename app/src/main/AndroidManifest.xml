@@ -41,6 +41,11 @@
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="sensorLandscape" />
 
+        <activity
+            android:name=".ProbeActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
+
         <service
             android:name=".MediaListener"
             android:exported="true"
