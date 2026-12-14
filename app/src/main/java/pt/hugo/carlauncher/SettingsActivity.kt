@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -36,7 +37,6 @@ class SettingsActivity : Activity() {
     private fun note(t: String) = TextView(this).apply {
         text = t; textSize = 15f; setTextColor(Color.parseColor("#9AA4AE"))
         setPadding(0, dp(2), 0, dp(6))
-        setTextIsSelectable(true)
     }.also { box.addView(it) }
 
     private fun button(t: String, onClick: () -> Unit) = box.addView(Button(this).apply {
@@ -57,8 +57,15 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(40))
         }
-        val scroll = ScrollView(this).apply { setBackgroundColor(Color.parseColor("#0B0D10")); addView(box) }
+        // O próprio ScrollView fica com o foco, para o Android não saltar para um campo de texto lá em cima.
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0B0D10"))
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            addView(box)
+        }
         setContentView(scroll)
+        scroll.requestFocus()
 
         box.addView(TextView(this).apply {
             text = "‹ Voltar"; textSize = 18f; setTextColor(Color.parseColor("#5CC8FF"))
@@ -134,7 +141,7 @@ class SettingsActivity : Activity() {
 
     private fun refresh() {
         val yes = "sim"; val no = "não"
-        status.text = buildString {
+        val st = buildString {
             appendLine("Acesso às notificações: " + if (MediaHub.accessGranted(this@SettingsActivity)) yes else no)
             appendLine("Mostrar por cima de apps: " + if (OverlayService.allowed(this@SettingsActivity)) yes else no)
             appendLine("App de CarPlay: " + Prefs.carplayApp.ifEmpty { "nenhuma" })
@@ -142,7 +149,10 @@ class SettingsActivity : Activity() {
             appendLine("A tocar: " + (MediaHub.now.app ?: "nada"))
             append("Fonte dos dados: " + CarHub.sourceLabel)
         }
-        raw.text = CarHub.lastRaw.ifEmpty { "Nada recebido ainda." }
+        // Só mexer no texto quando muda: cada mudança refaz o ecrã e fazia o scroll voltar ao topo.
+        if (status.text.toString() != st) status.text = st
+        val r = CarHub.lastRaw.ifEmpty { "Nada recebido ainda." }
+        if (raw.text.toString() != r) raw.text = r
     }
 
     private fun diagnostics(): String {
