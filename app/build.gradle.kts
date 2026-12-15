@@ -49,3 +49,8 @@ android {
         checkReleaseBuilds = false
     }
 }
+
+dependencies {
+    // Só para desenhar o QR code do endereço de partilha por Wi-Fi.
+    implementation("com.google.zxing:core:3.5.3")
+}

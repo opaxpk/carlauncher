@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -66,6 +67,8 @@ class ProbeActivity : Activity() {
         val shareInfo = text("", 18f, "#5CC8FF", true)
         leftCol.addView(btn("Partilhar por Wi-Fi para o iPhone") { startShare(shareInfo) })
         leftCol.addView(shareInfo)
+        qr = android.widget.ImageView(this).apply { visibility = View.GONE }
+        leftCol.addView(qr, LinearLayout.LayoutParams(dp(220), dp(220)).apply { topMargin = dp(6) })
         leftCol.addView(btn("Exportar a app CAN (.apk) para me enviares") { export("apk") })
         leftCol.addView(btn("Exportar a lista de nomes (.txt)") { export("txt") })
         leftCol.addView(btn("Limpar mensagens guardadas") {
@@ -138,6 +141,15 @@ class ProbeActivity : Activity() {
     }
 
     private var share: WifiShare? = null
+    private lateinit var qr: android.widget.ImageView
+
+    private fun qrBitmap(text: String): android.graphics.Bitmap? = try {
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 440, 440,
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 2))
+        val bmp = android.graphics.Bitmap.createBitmap(m.width, m.height, android.graphics.Bitmap.Config.RGB_565)
+        for (x in 0 until m.width) for (y in 0 until m.height) bmp.setPixel(x, y, if (m.get(x, y)) Color.BLACK else Color.WHITE)
+        bmp
+    } catch (_: Exception) { null }
 
     private fun startShare(info: TextView) {
         val src = try { packageManager.getApplicationInfo(CanProbe.targets[0], 0).sourceDir } catch (_: Exception) { null }
@@ -157,7 +169,12 @@ class ProbeActivity : Activity() {
                 else "No iPhone (na mesma rede Wi-Fi ou hotspot), abre no Safari:\n" + urls.joinToString("\n") +
                     "\nDeixa este ecrã aberto enquanto descarregas."
             } catch (e: Exception) { "Não deu para partilhar: ${e.message}" }
-            runOnUiThread { info.text = txt }
+            val first = try { s.addresses().firstOrNull() } catch (_: Exception) { null }
+            val bmp = first?.let { qrBitmap(it) }
+            runOnUiThread {
+                info.text = if (bmp != null) "Aponta a câmara do iPhone a este código:\n" + txt else txt
+                if (bmp != null) { qr.setImageBitmap(bmp); qr.visibility = View.VISIBLE }
+            }
         }.start()
     }
 
