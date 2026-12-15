@@ -62,6 +62,16 @@ class ProbeActivity : Activity() {
             minHeight = dp(48); gravity = Gravity.CENTER_VERTICAL
             setOnClickListener { finish() }
         })
+        leftCol.addView(text("Dados do MCU (fonte principal)", 20f, "#E9EDF1", true))
+        mcuLine = text(CarHub.lastRaw, 15f, "#5CC8FF")
+        leftCol.addView(mcuLine)
+        leftCol.post(object : Runnable {
+            override fun run() {
+                if (isFinishing) return
+                mcuLine.text = CarHub.sourceLabel + "\n" + CarHub.lastRaw
+                leftCol.postDelayed(this, 500)
+            }
+        })
         leftCol.addView(text("Mensagens ao vivo", 20f, "#E9EDF1", true))
         leftCol.addView(text("Deixa este ecrã aberto, liga o pisca, abre uma porta ou acelera parado. Tira foto ao que aparecer aqui.", 14f, "#9AA4AE"))
         val shareInfo = text("", 18f, "#5CC8FF", true)
@@ -141,6 +151,7 @@ class ProbeActivity : Activity() {
     }
 
     private var share: WifiShare? = null
+    private lateinit var mcuLine: TextView
     private lateinit var qr: android.widget.ImageView
 
     private fun qrBitmap(text: String): android.graphics.Bitmap? = try {

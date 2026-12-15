@@ -16,9 +16,9 @@ object Prefs {
     fun bool(key: String, def: Boolean = false): Boolean = sp.getBoolean(key, def)
     fun put(key: String, value: Boolean) = sp.edit().putBoolean(key, value).apply()
 
-    /** "demo" ou "broadcast". */
+    /** "mcu" (dados reais), "demo" ou "broadcast". */
     var source: String
-        get() = str("source", "demo")
+        get() = str("source", "mcu")
         set(v) = put("source", v)
 
     var carplayApp: String

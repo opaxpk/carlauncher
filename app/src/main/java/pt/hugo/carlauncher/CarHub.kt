@@ -39,11 +39,23 @@ object CarHub {
 
     fun raw(text: String) { lastRaw = text }
 
+    /** Se a fonte real falhar, mostra dados de demonstração mas mantém a mensagem de erro. */
+    fun fallbackToDemo(ctx: Context) {
+        main.post {
+            source?.stop()
+            val s = DemoSource()
+            source = s
+            sourceLabel = "DEMO (MCU falhou, ver Definições)"
+            s.start()
+        }
+    }
+
     fun start(ctx: Context) {
         source?.stop()
         val s: CarSource = when (Prefs.source) {
             "broadcast" -> BroadcastSource(ctx.applicationContext)
-            else -> DemoSource()
+            "demo" -> DemoSource()
+            else -> McuSource(ctx.applicationContext)
         }
         source = s
         sourceLabel = s.label

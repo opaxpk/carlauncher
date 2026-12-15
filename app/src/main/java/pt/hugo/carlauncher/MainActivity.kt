@@ -41,7 +41,12 @@ class MainActivity : Activity() {
         doors.set(d.doors)
         doorText.text = d.doors.describe()
         doorText.setTextColor(getColor(if (d.doors.any) R.color.warn else R.color.mute))
-        odo.text = if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else ""
+        odo.text = listOfNotNull(
+            if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else null,
+            if (d.fuelL >= 0) "${d.fuelL} L" else null,
+            d.gear.ifEmpty { null },
+            if (d.handbrake) "Travão de mão" else null,
+        ).joinToString(" · ")
         source.text = if (d.live) CarHub.sourceLabel else "DEMO · dados inventados, ainda não vêm do carro"
         source.setTextColor(getColor(if (d.live) R.color.mute else R.color.warn))
     }

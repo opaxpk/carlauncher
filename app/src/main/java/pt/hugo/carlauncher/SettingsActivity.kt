@@ -99,10 +99,11 @@ class SettingsActivity : Activity() {
 
         heading("Dados do carro")
         val group = RadioGroup(this)
+        val mcu = RadioButton(this).apply { text = "Dados reais do carro (MCU do rádio)"; id = 3; textSize = 16f; setTextColor(Color.WHITE) }
         val demo = RadioButton(this).apply { text = "Demonstração (dados inventados)"; id = 1; textSize = 16f; setTextColor(Color.WHITE) }
         val bc = RadioButton(this).apply { text = "Broadcast do rádio (experimental)"; id = 2; textSize = 16f; setTextColor(Color.WHITE) }
-        group.addView(demo); group.addView(bc)
-        group.check(if (Prefs.source == "broadcast") 2 else 1)
+        group.addView(mcu); group.addView(demo); group.addView(bc)
+        group.check(when (Prefs.source) { "broadcast" -> 2; "demo" -> 1; else -> 3 })
         box.addView(group)
         note("Quando descobrirmos como a app CAN do rádio partilha os dados, preenche aqui os nomes. Fica em branco o que não souberes.")
         for ((key, label) in Prefs.broadcastKeys) {
@@ -115,7 +116,7 @@ class SettingsActivity : Activity() {
             box.addView(e)
         }
         button("Guardar e aplicar") {
-            Prefs.source = if (group.checkedRadioButtonId == 2) "broadcast" else "demo"
+            Prefs.source = when (group.checkedRadioButtonId) { 2 -> "broadcast"; 1 -> "demo"; else -> "mcu" }
             fields.forEach { (k, e) -> Prefs.put(k, e.text.toString().trim()) }
             CarHub.start(this)
             refresh()

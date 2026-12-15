@@ -32,5 +32,9 @@ data class CarData(
     val left: Boolean = false,
     val right: Boolean = false,
     val doors: Doors = Doors(),
+    val fuelL: Int = -1,
+    val gear: String = "",
+    val brake: Boolean = false,
+    val handbrake: Boolean = false,
     val live: Boolean = false,
 )

@@ -14,6 +14,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        // Versões antigas guardavam "demo"; a partir da 0.1.7 o padrão é ler o carro.
+        if (!Prefs.bool("mcu_default_v1")) { Prefs.source = "mcu"; Prefs.put("mcu_default_v1", true) }
         CarHub.start(this)
         MediaHub.start(this)
         // A barra flutuante só aparece quando nenhum ecrã do launcher está à frente.
