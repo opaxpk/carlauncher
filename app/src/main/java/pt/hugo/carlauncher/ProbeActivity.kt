@@ -63,6 +63,9 @@ class ProbeActivity : Activity() {
         })
         leftCol.addView(text("Mensagens ao vivo", 20f, "#E9EDF1", true))
         leftCol.addView(text("Deixa este ecrã aberto, liga o pisca, abre uma porta ou acelera parado. Tira foto ao que aparecer aqui.", 14f, "#9AA4AE"))
+        val shareInfo = text("", 18f, "#5CC8FF", true)
+        leftCol.addView(btn("Partilhar por Wi-Fi para o iPhone") { startShare(shareInfo) })
+        leftCol.addView(shareInfo)
         leftCol.addView(btn("Exportar a app CAN (.apk) para me enviares") { export("apk") })
         leftCol.addView(btn("Exportar a lista de nomes (.txt)") { export("txt") })
         leftCol.addView(btn("Limpar mensagens guardadas") {
@@ -134,6 +137,30 @@ class ProbeActivity : Activity() {
             if (log.isEmpty()) " Ainda nada recebido." else "\nGuardadas antes:\n" + log.joinToString("\n")
     }
 
+    private var share: WifiShare? = null
+
+    private fun startShare(info: TextView) {
+        val src = try { packageManager.getApplicationInfo(CanProbe.targets[0], 0).sourceDir } catch (_: Exception) { null }
+        val files = linkedMapOf<String, () -> ByteArray>()
+        if (src != null) files["can-activity.apk"] = { WifiShare.apkBytes(src) }
+        try {
+            val src2 = packageManager.getApplicationInfo(CanProbe.targets[1], 0).sourceDir
+            files["carsetting.apk"] = { WifiShare.apkBytes(src2) }
+        } catch (_: Exception) {}
+        files["can-nomes.txt"] = { (report + "\n\nMensagens:\n" + log.joinToString("\n")).toByteArray() }
+        val s = share ?: WifiShare(files).also { share = it }
+        Thread {
+            val txt = try {
+                s.start()
+                val urls = s.addresses()
+                if (urls.isEmpty()) "O rádio não está ligado a nenhuma rede Wi-Fi. Liga-o ao hotspot do iPhone e tenta outra vez."
+                else "No iPhone (na mesma rede Wi-Fi ou hotspot), abre no Safari:\n" + urls.joinToString("\n") +
+                    "\nDeixa este ecrã aberto enquanto descarregas."
+            } catch (e: Exception) { "Não deu para partilhar: ${e.message}" }
+            runOnUiThread { info.text = txt }
+        }.start()
+    }
+
     @Volatile private var report = ""
     private var pending = ""
 
@@ -180,6 +207,7 @@ class ProbeActivity : Activity() {
     }
 
     override fun onDestroy() {
+        share?.stop()
         receiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
         super.onDestroy()
     }
