@@ -123,7 +123,7 @@ class OverlayService : Service() {
 
     private fun render(d: CarData) {
         if (bar == null) return
-        speed.text = "${d.speed} km/h"
+        speed.text = (if (d.live) "" else "DEMO  ") + "${d.speed} km/h"
         rpm.text = "${d.rpm} rpm"
         door.text = if (d.doors.any) d.doors.describe() else ""
         door.visibility = if (d.doors.any) View.VISIBLE else View.GONE

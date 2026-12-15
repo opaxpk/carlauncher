@@ -63,8 +63,15 @@ class ProbeActivity : Activity() {
         })
         leftCol.addView(text("Mensagens ao vivo", 20f, "#E9EDF1", true))
         leftCol.addView(text("Deixa este ecrã aberto, liga o pisca, abre uma porta ou acelera parado. Tira foto ao que aparecer aqui.", 14f, "#9AA4AE"))
+        leftCol.addView(btn("Exportar a app CAN (.apk) para me enviares") { export("apk") })
+        leftCol.addView(btn("Exportar a lista de nomes (.txt)") { export("txt") })
+        leftCol.addView(btn("Limpar mensagens guardadas") {
+            log.clear(); Prefs.put("probe_log", ""); live.text = "Limpo."
+        })
         live = text("A preparar…", 14f, "#3DDC84")
         leftCol.addView(live)
+        // Mensagens de sessões anteriores (ficam guardadas mesmo depois de desligar o carro).
+        Prefs.str("probe_log").split("\n\u0000").filter { it.isNotBlank() }.forEach { log.addLast(it) }
 
         rightCol.addView(text("Nomes encontrados nas apps do rádio", 20f, "#E9EDF1", true))
         val found = text("A ler as apps…", 13f, "#9AA4AE")
@@ -84,6 +91,7 @@ class ProbeActivity : Activity() {
                     append('\n')
                 }
             }
+            this.report = report
             runOnUiThread {
                 found.text = report
                 listen(actions)
@@ -115,13 +123,60 @@ class ProbeActivity : Activity() {
                     }
                 }
                 log.addFirst(line)
-                while (log.size > 40) log.removeLast()
+                while (log.size > 60) log.removeLast()
+                Prefs.put("probe_log", log.joinToString("\n\u0000"))
                 live.text = log.joinToString("\n")
             }
         }
         registerReceiver(r, f)
         receiver = r
-        live.text = "A escutar ${actions.size} mensagens possíveis. Ainda nada recebido."
+        live.text = "A escutar ${actions.size} mensagens possíveis." +
+            if (log.isEmpty()) " Ainda nada recebido." else "\nGuardadas antes:\n" + log.joinToString("\n")
+    }
+
+    @Volatile private var report = ""
+    private var pending = ""
+
+    private fun btn(t: String, onClick: () -> Unit) = android.widget.Button(this).apply {
+        text = t; isAllCaps = false; textSize = 15f
+        setTextColor(Color.parseColor("#E9EDF1"))
+        setBackgroundResource(R.drawable.btn_text)
+        minHeight = dp(48)
+        setPadding(dp(14), 0, dp(14), 0)
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) }
+    }
+
+    /** Guarda um ficheiro onde o Hugo escolher (pen USB, Transferências…), sem precisar de permissões. */
+    private fun export(kind: String) {
+        pending = kind
+        val i = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+        if (kind == "apk") i.setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "can-activity.apk")
+        else i.setType("text/plain").putExtra(Intent.EXTRA_TITLE, "can-nomes.txt")
+        try { startActivityForResult(i, 7) } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "Este rádio não tem o ecrã para guardar ficheiros", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (requestCode != 7 || resultCode != RESULT_OK) return
+        Thread {
+            val msg = try {
+                contentResolver.openOutputStream(uri)!!.use { out ->
+                    if (pending == "apk") {
+                        val src = packageManager.getApplicationInfo(CanProbe.targets[0], 0).sourceDir
+                        java.io.File(src).inputStream().use { it.copyTo(out) }
+                    } else {
+                        out.write((report + "\n\nMensagens:\n" + log.joinToString("\n")).toByteArray())
+                    }
+                }
+                "Ficheiro guardado"
+            } catch (e: Exception) { "Erro ao guardar: ${e.message}" }
+            runOnUiThread { android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show() }
+        }.start()
     }
 
     override fun onDestroy() {

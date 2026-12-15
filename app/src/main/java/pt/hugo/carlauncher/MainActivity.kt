@@ -42,7 +42,8 @@ class MainActivity : Activity() {
         doorText.text = d.doors.describe()
         doorText.setTextColor(getColor(if (d.doors.any) R.color.warn else R.color.mute))
         odo.text = if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else ""
-        source.text = CarHub.sourceLabel
+        source.text = if (d.live) CarHub.sourceLabel else "DEMO · dados inventados, ainda não vêm do carro"
+        source.setTextColor(getColor(if (d.live) R.color.mute else R.color.warn))
     }
 
     private val mediaListener: (MediaHub.Now) -> Unit = { n -> renderMedia(n) }
@@ -80,8 +81,8 @@ class MainActivity : Activity() {
         play.setOnClickListener { MediaHub.playPause(this) }
         findViewById<View>(R.id.next).setOnClickListener { MediaHub.next(this) }
         findViewById<View>(R.id.prev).setOnClickListener { MediaHub.prev(this) }
-        findViewById<View>(R.id.fwd15).setOnClickListener { MediaHub.skipBy(this, 15_000) }
-        findViewById<View>(R.id.back15).setOnClickListener { MediaHub.skipBy(this, -15_000) }
+        scanButton(findViewById(R.id.fwd15), true)
+        scanButton(findViewById(R.id.back15), false)
         access.setOnClickListener { SysScreens.openNotificationAccess(this) }
 
         progress.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -112,8 +113,39 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.mediaCard).setOnLongClickListener {
             if (Prefs.bluetoothApp.isNotEmpty()) Apps.open(this, Prefs.bluetoothApp); true
         }
+        findViewById<View>(R.id.phone).setOnClickListener { startActivity(Intent(this, PhoneActivity::class.java)) }
         findViewById<View>(R.id.apps).setOnClickListener { startActivity(Intent(this, AppsActivity::class.java)) }
         findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+    }
+
+    /**
+     * Se a sessão deixar saltar (ex.: Spotify no próprio rádio), um toque salta 15 s.
+     * Por Bluetooth não deixa: aí o botão funciona como avanço rápido enquanto estiver premido,
+     * e um toque curto avança durante 2 s.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun scanButton(b: View, forward: Boolean) {
+        var downAt = 0L
+        val stop = Runnable { MediaHub.scanStop(this) }
+        b.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    v.isPressed = true
+                    h.removeCallbacks(stop)
+                    if (MediaHub.canSeek()) MediaHub.skipBy(this, if (forward) 15_000 else -15_000)
+                    else { downAt = android.os.SystemClock.uptimeMillis(); MediaHub.scanStart(this, forward) }
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    if (downAt != 0L) {
+                        val held = android.os.SystemClock.uptimeMillis() - downAt
+                        downAt = 0L
+                        if (held < 400) h.postDelayed(stop, 2000) else stop.run()
+                    }
+                }
+            }
+            true
+        }
     }
 
     private fun pick(target: String) {
@@ -122,7 +154,6 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        OverlayService.show(this, false)
         MediaHub.refresh(this)
         CarHub.add(carListener)
         MediaHub.add(mediaListener)
@@ -135,7 +166,6 @@ class MainActivity : Activity() {
         CarHub.remove(carListener)
         MediaHub.remove(mediaListener)
         h.removeCallbacks(ticker)
-        OverlayService.show(this, true)
         super.onPause()
     }
 

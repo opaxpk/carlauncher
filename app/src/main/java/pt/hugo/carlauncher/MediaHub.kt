@@ -165,6 +165,30 @@ object MediaHub {
         key(ctx, if (ms > 0) KeyEvent.KEYCODE_MEDIA_FAST_FORWARD else KeyEvent.KEYCODE_MEDIA_REWIND)
     }
 
+    private var scanKey = 0
+
+    /** Começa o avanço/recuo rápido (no Bluetooth corresponde a manter premido o botão no iPhone). */
+    fun scanStart(ctx: Context, forward: Boolean) {
+        val c = controller
+        if (c != null) {
+            if (forward) c.transportControls.fastForward() else c.transportControls.rewind()
+            scanKey = 0
+        } else {
+            scanKey = if (forward) KeyEvent.KEYCODE_MEDIA_FAST_FORWARD else KeyEvent.KEYCODE_MEDIA_REWIND
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, scanKey))
+        }
+    }
+
+    /** Larga o avanço rápido e volta a tocar normalmente. */
+    fun scanStop(ctx: Context) {
+        if (scanKey != 0) {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, scanKey))
+            scanKey = 0
+        } else controller?.transportControls?.play()
+    }
+
     private fun key(ctx: Context, code: Int) {
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
