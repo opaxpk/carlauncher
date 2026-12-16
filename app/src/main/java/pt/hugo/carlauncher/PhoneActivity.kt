@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -36,22 +35,23 @@ class PhoneActivity : Activity() {
     private lateinit var content: LinearLayout
     private val tabs = mutableListOf<TextView>()
     private var contacts: List<Entry> = emptyList()
-    private var contactsSource = ""
     private val pt = Locale("pt", "PT")
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0B0D10"))
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.bg))
+            setPadding(dp(12), dp(8), dp(12), dp(12))
         }
+        page.addView(Ui.header(this, "Telefone"))
+        val root = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        page.addView(root, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
         val side = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        side.addView(sideButton("‹ Início", "#5CC8FF") { finish() })
         listOf("Favoritos", "Contactos", "Recentes", "Teclado").forEachIndexed { i, t ->
-            val b = sideButton(t, "#E9EDF1") { show(i) }
+            val b = sideButton(t) { show(i) }
             tabs += b
             side.addView(b)
         }
@@ -62,7 +62,7 @@ class PhoneActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         root.addView(content, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(12) })
-        setContentView(root)
+        setContentView(page)
 
         val need = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG)
             .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
@@ -75,16 +75,16 @@ class PhoneActivity : Activity() {
 
     private fun start() {
         Thread {
-            val (list, src) = loadContacts()
+            val (list, _) = loadContacts()
             runOnUiThread {
-                contacts = list; contactsSource = src
+                contacts = list
                 show(if (Favorites.all().isEmpty()) 1 else 0)
             }
         }.start()
     }
 
-    private fun sideButton(t: String, color: String, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 19f; setTextColor(Color.parseColor(color))
+    private fun sideButton(t: String, onClick: () -> Unit) = TextView(this).apply {
+        text = t; textSize = Ui.L; setTextColor(getColor(R.color.ink))
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), 0, dp(12), 0)
@@ -100,13 +100,13 @@ class PhoneActivity : Activity() {
         when (tab) {
             0 -> showList(Favorites.all(), "Sem favoritos. Em Contactos, toca na estrela de quem quiseres ter aqui.")
             1 -> showContacts()
-            2 -> showList(loadRecents(), "Sem chamadas recentes (ou o rádio não partilha o registo de chamadas).")
+            2 -> showList(loadRecents(), "Sem chamadas recentes (ou o rádio não partilha o registo de chamadas).", star = true)
             3 -> showKeypad()
         }
     }
 
     private fun msg(t: String) = TextView(this).apply {
-        text = t; textSize = 16f; setTextColor(Color.parseColor("#9AA4AE")); setPadding(0, dp(8), 0, dp(8))
+        text = t; textSize = Ui.M; setTextColor(getColor(R.color.mute)); setPadding(0, dp(8), 0, dp(8))
     }
 
     private fun showContacts() {
@@ -115,18 +115,29 @@ class PhoneActivity : Activity() {
                 "Sem contactos.\n\n" +
                     "1. No iPhone: Definições › Bluetooth › (i) ao lado do rádio › ativa \"Sincronizar contactos\".\n" +
                     "2. Na app Bluetooth do rádio, abre a agenda para descarregar os contactos.\n" +
-                    "3. Volta aqui.\n\n" +
+                    "3. Volta aqui." +
                     (if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
-                        "Falta a permissão de contactos: abre outra vez este ecrã e aceita." else "Fonte testada: $contactsSource")
+                        "\n\nFalta a permissão de contactos: abre outra vez este ecrã e aceita." else "")
             ))
+            content.addView(TextView(this).apply {
+                text = "Abrir Bluetooth do rádio"; textSize = Ui.M; typeface = Typeface.DEFAULT_BOLD
+                setTextColor(getColor(R.color.ink)); gravity = Gravity.CENTER_VERTICAL
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_bluetooth, 0, 0, 0)
+                compoundDrawablePadding = dp(8)
+                setBackgroundResource(R.drawable.tile_accent)
+                setPadding(dp(16), 0, dp(20), 0)
+                setOnClickListener { openBluetooth() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)).apply { topMargin = dp(8) })
             return
         }
         val search = EditText(this).apply {
             hint = "Procurar (${contacts.size} contactos)"
-            textSize = 18f; setSingleLine()
-            setTextColor(Color.parseColor("#E9EDF1")); setHintTextColor(Color.parseColor("#6B7580"))
+            textSize = Ui.L; setSingleLine()
+            setTextColor(getColor(R.color.ink)); setHintTextColor(getColor(R.color.hint))
+            setBackgroundResource(R.drawable.field)
+            setPadding(dp(16), 0, dp(16), 0)
         }
-        content.addView(search)
+        content.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { bottomMargin = dp(8) })
         val adapter = EntryAdapter(contacts, star = true)
         val lv = listView(adapter)
         search.addTextChangedListener(object : TextWatcher {
@@ -143,9 +154,9 @@ class PhoneActivity : Activity() {
         content.addView(lv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
-    private fun showList(list: List<Entry>, empty: String) {
+    private fun showList(list: List<Entry>, empty: String, star: Boolean = false) {
         if (list.isEmpty()) { content.addView(msg(empty)); return }
-        content.addView(listView(EntryAdapter(list, star = true)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        content.addView(listView(EntryAdapter(list, star)), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     private fun listView(a: EntryAdapter) = ListView(this).apply {
@@ -156,36 +167,61 @@ class PhoneActivity : Activity() {
     }
 
     private fun showKeypad() {
-        val display = TextView(this).apply {
-            textSize = 34f; setTextColor(Color.parseColor("#E9EDF1")); gravity = Gravity.CENTER
-            typeface = Typeface.DEFAULT_BOLD; minHeight = dp(56)
+        // Campo do número sempre à vista, com o botão de apagar dentro.
+        val field = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.field)
+            setPadding(dp(16), 0, dp(4), 0)
         }
-        content.addView(display)
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        val display = TextView(this).apply {
+            textSize = Ui.XL; setTextColor(getColor(R.color.ink)); typeface = Typeface.DEFAULT_BOLD
+            hint = "Número"; setHintTextColor(getColor(R.color.hint)); maxLines = 1
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        field.addView(display, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        field.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_backspace)
+            setBackgroundResource(R.drawable.btn_round)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            contentDescription = "Apagar"
+            setOnClickListener { display.text = display.text.dropLast(1) }
+            setOnLongClickListener { display.text = ""; true }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        col.addView(field, LinearLayout.LayoutParams(dp(3 * 104), dp(56)).apply { bottomMargin = dp(8) })
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val grid = GridLayout(this).apply { columnCount = 3 }
         listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#").forEach { k ->
             grid.addView(Button(this).apply {
-                text = k; textSize = 24f; setTextColor(Color.parseColor("#E9EDF1"))
+                text = k; textSize = Ui.XL; setTextColor(getColor(R.color.ink))
                 setBackgroundResource(R.drawable.btn_text)
                 setOnClickListener { display.append(k) }
                 if (k == "0") setOnLongClickListener { display.append("+"); true }
             }, GridLayout.LayoutParams().apply { width = dp(96); height = dp(56); setMargins(dp(4), dp(4), dp(4), dp(4)) })
         }
         row.addView(grid)
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), 0, 0, 0) }
-        actions.addView(Button(this).apply {
-            text = "Ligar"; textSize = 20f; setTextColor(Color.parseColor("#04121B")); isAllCaps = false
-            setBackgroundColor(Color.parseColor("#3DDC84"))
-            setOnClickListener { if (display.text.isNotEmpty()) call(display.text.toString()) }
-        }, LinearLayout.LayoutParams(dp(120), dp(72)))
-        actions.addView(Button(this).apply {
-            text = "Apagar"; textSize = 16f; setTextColor(Color.parseColor("#E9EDF1")); isAllCaps = false
-            setBackgroundResource(R.drawable.btn_text)
-            setOnClickListener { display.text = display.text.dropLast(1) }
-            setOnLongClickListener { display.text = ""; true }
-        }, LinearLayout.LayoutParams(dp(120), dp(56)).apply { topMargin = dp(10) })
-        row.addView(actions)
-        content.addView(row)
+        row.addView(callButton(72) { if (display.text.isNotEmpty()) call(display.text.toString()) },
+            LinearLayout.LayoutParams(dp(72), dp(72)).apply { marginStart = dp(24) })
+        col.addView(row)
+        content.addView(col, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** Botão verde redondo com um telefone, igual em todo o lado. */
+    private fun callButton(size: Int, onClick: () -> Unit) = android.widget.ImageView(this).apply {
+        setImageResource(R.drawable.ic_phone)
+        setColorFilter(getColor(R.color.onAcc))
+        setBackgroundResource(R.drawable.btn_call)
+        scaleType = android.widget.ImageView.ScaleType.CENTER
+        contentDescription = "Ligar"
+        isFocusable = false
+        minimumWidth = dp(size); minimumHeight = dp(size)
+        setOnClickListener { onClick() }
+    }
+
+    private fun openBluetooth() {
+        if (Prefs.bluetoothApp.isNotEmpty()) { Apps.open(this, Prefs.bluetoothApp); return }
+        try { startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) {}
     }
 
     private fun call(number: String) {
@@ -273,23 +309,25 @@ class PhoneActivity : Activity() {
                 setPadding(dp(16), dp(6), dp(6), dp(6))
                 minimumHeight = dp(64)
                 val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-                texts.addView(TextView(context).apply { textSize = 19f; setTextColor(Color.parseColor("#E9EDF1")); typeface = Typeface.DEFAULT_BOLD; maxLines = 1 })
-                texts.addView(TextView(context).apply { textSize = 15f; setTextColor(Color.parseColor("#9AA4AE")); maxLines = 1 })
+                texts.addView(TextView(context).apply { textSize = Ui.L; setTextColor(getColor(R.color.ink)); typeface = Typeface.DEFAULT_BOLD; maxLines = 1 })
+                texts.addView(TextView(context).apply { textSize = Ui.S; setTextColor(getColor(R.color.mute)); maxLines = 1 })
                 addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 addView(TextView(context).apply {
-                    textSize = 28f; gravity = Gravity.CENTER
+                    textSize = Ui.XL; gravity = Gravity.CENTER
                     isFocusable = false
                 }, LinearLayout.LayoutParams(dp(64), dp(56)))
+                addView(callButton(52) {}, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(4) })
             }
             val e = items[p]
             val texts = row.getChildAt(0) as LinearLayout
             (texts.getChildAt(0) as TextView).text = e.name.ifBlank { e.number }
             (texts.getChildAt(1) as TextView).text = listOf(e.number, e.extra).filter { it.isNotBlank() }.joinToString(" · ")
+            row.getChildAt(2).setOnClickListener { call(e.number) }
             val st = row.getChildAt(1) as TextView
             fun paint() {
                 val fav = Favorites.has(e)
                 st.text = if (fav) "★" else "☆"
-                st.setTextColor(Color.parseColor(if (fav) "#FFD54A" else "#6B7580"))
+                st.setTextColor(getColor(if (fav) R.color.star else R.color.hint))
             }
             paint()
             st.visibility = if (star) View.VISIBLE else View.GONE
