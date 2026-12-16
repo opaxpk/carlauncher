@@ -2,10 +2,18 @@
 <resources>
     <color name="bg">#0B0D10</color>
     <color name="panel">#15191E</color>
+    <color name="panel2">#1D232A</color>
     <color name="line">#262C33</color>
+    <color name="off">#22282F</color>
+    <color name="body">#2A3038</color>
+    <color name="glass">#1B2027</color>
     <color name="ink">#E9EDF1</color>
     <color name="mute">#9AA4AE</color>
+    <color name="hint">#6B7580</color>
     <color name="acc">#5CC8FF</color>
+    <color name="accDark">#10202B</color>
+    <color name="onAcc">#04121B</color>
     <color name="ok">#3DDC84</color>
     <color name="warn">#FF5A4E</color>
+    <color name="star">#FFD54A</color>
 </resources>

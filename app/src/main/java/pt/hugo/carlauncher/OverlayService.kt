@@ -3,7 +3,6 @@ package pt.hugo.carlauncher
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -70,9 +69,9 @@ class OverlayService : Service() {
         super.onDestroy()
     }
 
-    private fun tv(size: Float, color: String, bold: Boolean = false) = TextView(this).apply {
+    private fun tv(size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         textSize = size
-        setTextColor(Color.parseColor(color))
+        setTextColor(getColor(color))
         if (bold) typeface = Typeface.DEFAULT_BOLD
         setPadding(dp(10), 0, dp(10), 0)
         gravity = Gravity.CENTER_VERTICAL
@@ -85,20 +84,16 @@ class OverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.parseColor("#E60B0D10"))
-                cornerRadius = dp(14).toFloat()
+                setColor(0xE60B0D10.toInt()) // fundo escuro a 90 %
+                cornerRadius = dp(20).toFloat()
             }
             setPadding(dp(6), 0, dp(6), 0)
-            setOnClickListener {
-                startActivity(Intent(this@OverlayService, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
         }
-        left = tv(20f, "#22282F", true).apply { text = "◀" }
-        speed = tv(22f, "#E9EDF1", true)
-        rpm = tv(17f, "#5CC8FF", true)
-        door = tv(15f, "#FF5A4E", true)
-        right = tv(20f, "#22282F", true).apply { text = "▶" }
+        left = tv(Ui.L, R.color.off, true).apply { text = "◀" }
+        speed = tv(Ui.L, R.color.ink, true)
+        rpm = tv(Ui.M, R.color.acc, true)
+        door = tv(Ui.M, R.color.warn, true)
+        right = tv(Ui.L, R.color.off, true).apply { text = "▶" }
         listOf(left, speed, rpm, door, right).forEach { b.addView(it) }
         bar = b
 
@@ -106,15 +101,48 @@ class OverlayService : Service() {
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
-            dp(44),
+            dp(40),
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(4)
+            // Canto superior esquerdo por defeito, para não tapar o título das apps; pode ser arrastada.
+            gravity = Gravity.TOP or Gravity.START
+            x = Prefs.str("overlay_x").toIntOrNull() ?: dp(8)
+            y = Prefs.str("overlay_y").toIntOrNull() ?: dp(8)
         }
+        drag(b, lp)
         try { wm?.addView(b, lp) } catch (_: Exception) { stopSelf() }
+    }
+
+    /** Arrastar com o dedo muda o sítio (e fica guardado); um toque abre o launcher. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun drag(v: View, lp: WindowManager.LayoutParams) {
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
+        v.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; startX = lp.x; startY = lp.y; moved = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - downX; val dy = e.rawY - downY
+                    if (moved || dx * dx + dy * dy > dp(8) * dp(8)) {
+                        moved = true
+                        lp.x = (startX + dx).toInt().coerceAtLeast(0)
+                        lp.y = (startY + dy).toInt().coerceAtLeast(0)
+                        try { wm?.updateViewLayout(v, lp) } catch (_: Exception) {}
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (moved) {
+                        Prefs.put("overlay_x", lp.x.toString()); Prefs.put("overlay_y", lp.y.toString())
+                    } else {
+                        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }
+            }
+            true
+        }
     }
 
     private fun apply() {
@@ -127,7 +155,7 @@ class OverlayService : Service() {
         rpm.text = "${d.rpm} rpm"
         door.text = if (d.doors.any) d.doors.describe() else ""
         door.visibility = if (d.doors.any) View.VISIBLE else View.GONE
-        left.setTextColor(Color.parseColor(if (d.left) "#3DDC84" else "#22282F"))
-        right.setTextColor(Color.parseColor(if (d.right) "#3DDC84" else "#22282F"))
+        left.setTextColor(getColor(if (d.left) R.color.ok else R.color.off))
+        right.setTextColor(getColor(if (d.right) R.color.ok else R.color.off))
     }
 }

@@ -33,6 +33,11 @@ object Prefs {
         get() = str("bt_app")
         set(v) = put("bt_app", v)
 
+    /** Mapa a rodar com o carro (direção para cima), como no Waze. */
+    var mapHeadingUp: Boolean
+        get() = bool("map_heading", true)
+        set(v) = put("map_heading", v)
+
     var overlay: Boolean
         get() = bool("overlay", true)
         set(v) = put("overlay", v)

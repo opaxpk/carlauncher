@@ -3,7 +3,6 @@ package pt.hugo.carlauncher
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ResolveInfo
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -27,30 +26,15 @@ class AppsActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0B0D10"))
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundColor(getColor(R.color.bg))
+            setPadding(dp(12), dp(8), dp(12), dp(12))
         }
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val back = TextView(this).apply {
-            text = "‹ Voltar"
-            textSize = 18f
-            setTextColor(Color.parseColor("#5CC8FF"))
-            minHeight = dp(48)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), 0, dp(20), 0)
-            setOnClickListener { finish() }
-        }
-        val title = TextView(this).apply {
-            text = when (pick) {
-                "carplay" -> "Escolhe a app de CarPlay (ex.: ZLink, Autokit)"
-                "bt" -> "Escolhe a app de Bluetooth / música do rádio"
-                "map" -> "Escolhe a app de mapas (ex.: Google Maps, Waze)"
-                else -> "Apps"
-            }
-            textSize = 20f
-            setTextColor(Color.parseColor("#E9EDF1"))
-        }
-        header.addView(back); header.addView(title)
+        val header = Ui.header(this, when (pick) {
+            "carplay" -> "Escolhe a app de CarPlay (ex.: ZLink, Autokit)"
+            "bt" -> "Escolhe a app de Bluetooth ou música do rádio"
+            "map" -> "Escolhe a app de mapas (ex.: Google Maps, Waze)"
+            else -> "Apps"
+        })
         root.addView(header)
 
         val grid = GridView(this).apply {
@@ -92,8 +76,8 @@ class AppsActivity : Activity() {
                 setBackgroundResource(R.drawable.tile)
                 addView(ImageView(context), LinearLayout.LayoutParams(dp(56), dp(56)))
                 addView(TextView(context).apply {
-                    textSize = 14f
-                    setTextColor(Color.parseColor("#E9EDF1"))
+                    textSize = Ui.S
+                    setTextColor(getColor(R.color.ink))
                     gravity = Gravity.CENTER
                     maxLines = 2
                     setPadding(0, dp(6), 0, 0)

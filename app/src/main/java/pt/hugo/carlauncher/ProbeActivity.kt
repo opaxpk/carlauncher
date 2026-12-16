@@ -30,8 +30,8 @@ class ProbeActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun text(t: String, size: Float, color: String, bold: Boolean = false) = TextView(this).apply {
-        text = t; textSize = size; setTextColor(Color.parseColor(color))
+    private fun text(t: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+        text = t; textSize = size; setTextColor(getColor(color))
         if (bold) typeface = Typeface.DEFAULT_BOLD
         setPadding(0, dp(4), 0, dp(4))
     }
@@ -40,8 +40,7 @@ class ProbeActivity : Activity() {
         super.onCreate(savedInstanceState)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0B0D10"))
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setPadding(dp(4), dp(8), dp(4), dp(8))
         }
         val leftCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -55,15 +54,17 @@ class ProbeActivity : Activity() {
         }
         row.addView(leftScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         row.addView(rightScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(16) })
-        setContentView(row)
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.bg))
+            setPadding(dp(12), dp(8), dp(12), 0)
+            addView(Ui.header(this@ProbeActivity, "Investigar CAN"))
+            addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        setContentView(page)
 
-        leftCol.addView(TextView(this).apply {
-            text = "‹ Voltar"; textSize = 18f; setTextColor(Color.parseColor("#5CC8FF"))
-            minHeight = dp(48); gravity = Gravity.CENTER_VERTICAL
-            setOnClickListener { finish() }
-        })
-        leftCol.addView(text("Dados do MCU (fonte principal)", 20f, "#E9EDF1", true))
-        mcuLine = text(CarHub.lastRaw, 15f, "#5CC8FF")
+        leftCol.addView(text("Dados do MCU (fonte principal)", 20f, R.color.ink, true))
+        mcuLine = text(CarHub.lastRaw, 16f, R.color.acc)
         leftCol.addView(mcuLine)
         leftCol.post(object : Runnable {
             override fun run() {
@@ -72,9 +73,9 @@ class ProbeActivity : Activity() {
                 leftCol.postDelayed(this, 500)
             }
         })
-        leftCol.addView(text("Mensagens ao vivo", 20f, "#E9EDF1", true))
-        leftCol.addView(text("Deixa este ecrã aberto, liga o pisca, abre uma porta ou acelera parado. Tira foto ao que aparecer aqui.", 14f, "#9AA4AE"))
-        val shareInfo = text("", 18f, "#5CC8FF", true)
+        leftCol.addView(text("Mensagens ao vivo", 20f, R.color.ink, true))
+        leftCol.addView(text("Deixa este ecrã aberto, liga o pisca, abre uma porta ou acelera parado. Tira foto ao que aparecer aqui.", 14f, R.color.mute))
+        val shareInfo = text("", 20f, R.color.acc, true).apply { visibility = View.GONE }
         leftCol.addView(btn("Partilhar por Wi-Fi para o iPhone") { startShare(shareInfo) })
         leftCol.addView(shareInfo)
         qr = android.widget.ImageView(this).apply { visibility = View.GONE }
@@ -84,13 +85,13 @@ class ProbeActivity : Activity() {
         leftCol.addView(btn("Limpar mensagens guardadas") {
             log.clear(); Prefs.put("probe_log", ""); live.text = "Limpo."
         })
-        live = text("A preparar…", 14f, "#3DDC84")
+        live = text("A preparar…", 14f, R.color.ok)
         leftCol.addView(live)
         // Mensagens de sessões anteriores (ficam guardadas mesmo depois de desligar o carro).
         Prefs.str("probe_log").split("\n\u0000").filter { it.isNotBlank() }.forEach { log.addLast(it) }
 
-        rightCol.addView(text("Nomes encontrados nas apps do rádio", 20f, "#E9EDF1", true))
-        val found = text("A ler as apps…", 13f, "#9AA4AE")
+        rightCol.addView(text("Nomes encontrados nas apps do rádio", 20f, R.color.ink, true))
+        val found = text("A ler as apps…", 14f, R.color.mute)
         rightCol.addView(found)
 
         Thread {
@@ -183,6 +184,7 @@ class ProbeActivity : Activity() {
             val first = try { s.addresses().firstOrNull() } catch (_: Exception) { null }
             val bmp = first?.let { qrBitmap(it) }
             runOnUiThread {
+                info.visibility = View.VISIBLE
                 info.text = if (bmp != null) "Aponta a câmara do iPhone a este código:\n" + txt else txt
                 if (bmp != null) { qr.setImageBitmap(bmp); qr.visibility = View.VISIBLE }
             }
@@ -193,8 +195,8 @@ class ProbeActivity : Activity() {
     private var pending = ""
 
     private fun btn(t: String, onClick: () -> Unit) = android.widget.Button(this).apply {
-        text = t; isAllCaps = false; textSize = 15f
-        setTextColor(Color.parseColor("#E9EDF1"))
+        text = t; isAllCaps = false; textSize = 16f
+        setTextColor(getColor(R.color.ink))
         setBackgroundResource(R.drawable.btn_text)
         minHeight = dp(48)
         setPadding(dp(14), 0, dp(14), 0)

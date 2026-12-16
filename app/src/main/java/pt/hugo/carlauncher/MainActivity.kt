@@ -33,8 +33,14 @@ class MainActivity : Activity() {
     private lateinit var carplaySub: TextView
 
     private lateinit var mapPanel: MapPanel
-    private lateinit var mapInfo: TextView
+    private lateinit var mapInfo: View
+    private lateinit var mapSpeed: TextView
+    private lateinit var mapRpm: TextView
+    private lateinit var mapDoors: TextView
+    private lateinit var mapLeft: ImageView
+    private lateinit var mapRight: ImageView
     private lateinit var expand: TextView
+    private lateinit var navText: TextView
     private val h = Handler(Looper.getMainLooper())
     private val pt = Locale("pt", "PT")
     private var dragging = false
@@ -51,16 +57,16 @@ class MainActivity : Activity() {
             if (d.handbrake) "Travão de mão" else null,
         ).joinToString(" · ")
         if (::mapInfo.isInitialized) {
-            mapInfo.text = buildString {
-                if (d.left) append("◀  ")
-                append("${d.speed} km/h  ·  ${d.rpm} rpm")
-                if (d.right) append("  ▶")
-                if (d.doors.any) append("\n").append(d.doors.describe())
-            }
-            mapInfo.setTextColor(getColor(if (d.doors.any) R.color.warn else R.color.ink))
+            mapSpeed.text = d.speed.toString()
+            mapRpm.text = "%,d rpm".format(pt, d.rpm)
+            mapLeft.setColorFilter(getColor(if (d.left) R.color.ok else R.color.off))
+            mapRight.setColorFilter(getColor(if (d.right) R.color.ok else R.color.off))
+            mapDoors.text = d.doors.describe()
+            Ui.hide(mapDoors, !d.doors.any)
         }
-        source.text = if (d.live) CarHub.sourceLabel else "DEMO · dados inventados, ainda não vêm do carro"
-        source.setTextColor(getColor(if (d.live) R.color.mute else R.color.warn))
+        // Com dados reais diz de onde vêm; em demonstração o aviso "DEMO" aparece no próprio mostrador.
+        source.text = if (d.live) CarHub.sourceLabel else ""
+        Ui.hide(source, !d.live)
     }
 
     private val mediaListener: (MediaHub.Now) -> Unit = { n -> renderMedia(n) }
@@ -96,7 +102,13 @@ class MainActivity : Activity() {
         carplaySub = findViewById(R.id.carplaySub)
 
         mapInfo = findViewById(R.id.mapInfo)
+        mapSpeed = findViewById(R.id.mapSpeed)
+        mapRpm = findViewById(R.id.mapRpm)
+        mapDoors = findViewById(R.id.mapDoors)
+        mapLeft = findViewById(R.id.mapLeft)
+        mapRight = findViewById(R.id.mapRight)
         expand = findViewById(R.id.expand)
+        navText = findViewById(R.id.map)
         (findViewById<View>(R.id.mapHolder).parent as View).clipToOutline = true
         mapPanel = MapPanel(this, findViewById(R.id.mapHolder))
         if (mapPanel.hasPermission()) mapPanel.enableLocation()
@@ -193,6 +205,8 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.sideCol).visibility = if (full) View.GONE else View.VISIBLE
         mapInfo.visibility = if (full) View.VISIBLE else View.GONE
         expand.text = if (full) "Reduzir" else "Ecrã inteiro"
+        expand.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            if (full) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen, 0, 0, 0)
     }
 
     /** App de mapa escolhida, ou o Google Maps / Waze se estiverem instalados. */
@@ -212,9 +226,11 @@ class MainActivity : Activity() {
         MediaHub.refresh(this)
         CarHub.add(carListener)
         MediaHub.add(mediaListener)
-        findViewById<TextView>(R.id.mapSub).text = mapPackage()?.let { Apps.label(this, it) } ?: "escolher"
-        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "escolher app"
-        else Apps.label(this, Prefs.carplayApp)
+        navText.text = if (mapPackage() == null) "Escolher app de mapas" else "Navegar"
+        // O carro não tem CarPlay de origem: o atalho só aparece se houver uma app escolhida nas Definições.
+        Ui.hide(findViewById(R.id.carplay), Prefs.carplayApp.isEmpty())
+        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "" else Apps.label(this, Prefs.carplayApp)
+        mapPanel.headingUp = Prefs.mapHeadingUp
         h.post(ticker)
     }
 
