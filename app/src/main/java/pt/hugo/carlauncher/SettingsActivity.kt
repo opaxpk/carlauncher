@@ -86,6 +86,10 @@ class SettingsActivity : Activity() {
         button("Escolher a app de Bluetooth do rádio") { pick("bt") }
         note("Os botões −15 s e +15 s tentam por esta ordem: salto exato, avanço rápido, tecla de multimédia por Bluetooth. Diz-me qual funciona com o Spotify no iPhone.")
 
+        heading("Mapa")
+        note("O botão Mapa abre o Google Maps (ou outra app) no próprio rádio, e a barra do carro fica por cima. Precisa de internet: liga o rádio ao hotspot do iPhone.")
+        button("Escolher a app de mapas") { pick("map") }
+
         heading("CarPlay (experimental)")
         button("Escolher a app de CarPlay") { pick("carplay") }
         box.addView(Switch(this).apply {

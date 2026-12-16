@@ -44,6 +44,7 @@ class AppsActivity : Activity() {
             text = when (pick) {
                 "carplay" -> "Escolhe a app de CarPlay (ex.: ZLink, Autokit)"
                 "bt" -> "Escolhe a app de Bluetooth / música do rádio"
+                "map" -> "Escolhe a app de mapas (ex.: Google Maps, Waze)"
                 else -> "Apps"
             }
             textSize = 20f
@@ -64,6 +65,7 @@ class AppsActivity : Activity() {
                 when (pick) {
                     "carplay" -> { Prefs.carplayApp = pkg; finish() }
                     "bt" -> { Prefs.bluetoothApp = pkg; finish() }
+                    "map" -> { Prefs.mapApp = pkg; finish() }
                     else -> {
                         val ai = apps[pos].activityInfo
                         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

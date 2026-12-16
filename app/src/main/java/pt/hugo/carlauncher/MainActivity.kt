@@ -108,6 +108,13 @@ class MainActivity : Activity() {
             }
             setOnLongClickListener { pick("carplay"); true }
         }
+        findViewById<View>(R.id.map).apply {
+            setOnClickListener {
+                val pkg = mapPackage()
+                if (pkg == null) pick("map") else Apps.open(this@MainActivity, pkg)
+            }
+            setOnLongClickListener { pick("map"); true }
+        }
         findViewById<View>(R.id.bt).apply {
             setOnClickListener {
                 if (Prefs.bluetoothApp.isEmpty()) pick("bt")
@@ -153,6 +160,13 @@ class MainActivity : Activity() {
         }
     }
 
+    /** App de mapa escolhida, ou o Google Maps / Waze se estiverem instalados. */
+    private fun mapPackage(): String? {
+        if (Prefs.mapApp.isNotEmpty()) return Prefs.mapApp
+        return listOf("com.google.android.apps.maps", "com.waze", "com.here.app.maps", "net.osmand")
+            .firstOrNull { packageManager.getLaunchIntentForPackage(it) != null }
+    }
+
     private fun pick(target: String) {
         startActivity(Intent(this, AppsActivity::class.java).putExtra(AppsActivity.PICK, target))
     }
@@ -162,7 +176,8 @@ class MainActivity : Activity() {
         MediaHub.refresh(this)
         CarHub.add(carListener)
         MediaHub.add(mediaListener)
-        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "Experimental · toca para escolher a app"
+        findViewById<TextView>(R.id.mapSub).text = mapPackage()?.let { Apps.label(this, it) } ?: "Toca para escolher a app"
+        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "Experimental · escolher app"
         else "Experimental · " + Apps.label(this, Prefs.carplayApp)
         h.post(ticker)
     }

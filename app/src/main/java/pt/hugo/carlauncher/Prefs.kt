@@ -25,6 +25,10 @@ object Prefs {
         get() = str("carplay_app")
         set(v) = put("carplay_app", v)
 
+    var mapApp: String
+        get() = str("map_app")
+        set(v) = put("map_app", v)
+
     var bluetoothApp: String
         get() = str("bt_app")
         set(v) = put("bt_app", v)

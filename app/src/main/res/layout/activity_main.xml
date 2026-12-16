@@ -253,10 +253,44 @@
             android:textSize="14sp" />
 
         <LinearLayout
-            android:id="@+id/carplay"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="10dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/map"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/tile_accent"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mapa"
+                android:textColor="@color/ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/mapSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="No rádio"
+                android:textColor="@color/mute"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/carplay"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:background="@drawable/tile_accent"
             android:gravity="center_vertical"
@@ -275,9 +309,10 @@
                 android:id="@+id/carplaySub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Experimental · Waze do iPhone"
+                android:text="Experimental · iPhone"
                 android:textColor="@color/mute"
                 android:textSize="14sp" />
+        </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
