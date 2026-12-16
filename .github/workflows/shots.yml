@@ -5,6 +5,9 @@ on:
     branches: [ui-shots]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -20,10 +23,13 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest --tests '*ScreensTest*' || true
           ls -la app/build/shots || true
-      - uses: actions/upload-artifact@v4
+      - name: Guardar capturas no ramo
         if: always()
-        with:
-          name: shots
-          path: |
-            app/build/shots
-            app/build/reports/tests
+        run: |
+          mkdir -p shots && cp app/build/shots/*.png shots/ 2>/dev/null || true
+          find app/build/test-results -name "*.xml" -exec cp {} shots/ \; 2>/dev/null || true
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add shots
+          git commit -m "Capturas de ecrã [skip ci]" || exit 0
+          git push
