@@ -96,7 +96,10 @@ class ScreensTest {
         val a = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         snap(a, "07-definicoes")
         idle()
-        val scroll = (a.window.decorView.findViewById<ViewGroup>(android.R.id.content)).getChildAt(0) as ScrollView
+        fun scrollOf(v: View): ScrollView? = v as? ScrollView ?: (v as? ViewGroup)?.let { g ->
+            (0 until g.childCount).firstNotNullOfOrNull { scrollOf(g.getChildAt(it)) }
+        }
+        val scroll = scrollOf(a.window.decorView)!!
         val child = scroll.getChildAt(0)
         child.measure(View.MeasureSpec.makeMeasureSpec(scroll.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
         child.layout(0, 0, child.measuredWidth, child.measuredHeight)
@@ -109,5 +112,25 @@ class ScreensTest {
         val a = Robolectric.buildActivity(ProbeActivity::class.java).setup().get()
         idle(2000)
         snap(a, "09-investigar-can")
+    }
+
+    private val realData = CarData(
+        speed = 87, rpm = 2300, odometerKm = 148230, left = true,
+        doors = Doors(rl = true, trunk = true), fuelL = 31, gear = "D", live = true,
+    )
+
+    @Test fun mainLive() {
+        grant(); Prefs.source = "broadcast"; Prefs.put("map_full", false)
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        CarHub.post(realData); idle()
+        snap(a, "10-inicio-portas-abertas")
+    }
+
+    @Test fun mainFullLive() {
+        grant(); Prefs.source = "broadcast"; Prefs.put("map_full", true)
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        CarHub.post(realData); idle()
+        snap(a, "11-mapa-ecra-inteiro-real")
+        Prefs.put("map_full", false)
     }
 }
