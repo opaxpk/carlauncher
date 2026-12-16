@@ -132,6 +132,8 @@ class McuSource(private val ctx: Context) : CarSource {
                     val io = num(st, "getmIOStatus") ?: 0
                     val gear = num(st, "getmGearStatus") ?: -1
                     val fuel = num(st, "getmGasLiter") ?: -1
+                    // No carro do Hugo veio 104 numa garagem em dezembro: meio grau por unidade, a partir de −40 °C (= 12 °C).
+                    val tempRaw = num(st, "getmOutTemp")?.and(0xff) ?: 255
                     val lightValid = light and 0x80 == 0
                     // Só se confia no sinal do cinto depois de o ver ligado uma vez; se o rádio não o tiver,
                     // ficava sempre "por apertar".
@@ -154,8 +156,10 @@ class McuSource(private val ctx: Context) : CarSource {
                             gear = gearName(gear),
                             brake = io and 2 != 0,
                             handbrake = io and 1 != 0,
-                            lowBeam = light and 32 != 0,
-                            highBeam = light and 64 != 0,
+                            // O rádio manda 0x40 com os faróis em automático e médios ligados; não separa médios de máximos.
+                            lowBeam = light and (32 or 64) != 0,
+                            highBeam = false,
+                            outTemp = if (tempRaw in 1..254) tempRaw / 2 - 40 else null,
                             belt = if (beltSeen) io and 4 != 0 else null,
                             live = true,
                         )

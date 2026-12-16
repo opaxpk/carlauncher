@@ -71,6 +71,7 @@ class MainActivity : Activity() {
         odo?.text = listOfNotNull(
             if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else null,
             if (d.fuelL >= 0) "${d.fuelL} L" else null,
+            d.outTemp?.let { "$it °C lá fora" },
             if (gear == null) d.gear.ifEmpty { null } else null,
         ).joinToString(" · ")
         gear?.text = d.gear
@@ -97,7 +98,7 @@ class MainActivity : Activity() {
             if (d.belt == false) "Cinto por apertar" to R.color.warn else null,
             if (d.handbrake) "Travão de mão" to R.color.warn else null,
             if (d.brake) "Travão" to R.color.mute else null,
-            if (d.highBeam) "Máximos" to R.color.acc else if (d.lowBeam) "Médios" to R.color.ok else null,
+            if (d.highBeam) "Máximos" to R.color.acc else if (d.lowBeam) "Faróis ligados" to R.color.ok else null,
         )
         val sb = android.text.SpannableStringBuilder()
         parts.forEachIndexed { i, (t, c) ->

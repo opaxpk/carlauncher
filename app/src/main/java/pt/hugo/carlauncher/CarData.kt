@@ -38,6 +38,8 @@ data class CarData(
     val handbrake: Boolean = false,
     val lowBeam: Boolean = false,
     val highBeam: Boolean = false,
+    /** Temperatura exterior em °C; null se o rádio não a mandar. */
+    val outTemp: Int? = null,
     /** Cinto apertado; null enquanto o rádio nunca tiver mostrado que tem este sinal. */
     val belt: Boolean? = null,
     val live: Boolean = false,
