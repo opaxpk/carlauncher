@@ -19,22 +19,22 @@
         android:background="@drawable/card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="28dp">
+        android:padding="24dp">
 
         <ImageView
             android:id="@+id/art"
-            android:layout_width="300dp"
-            android:layout_height="300dp"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
             android:background="@drawable/btn_text"
             android:contentDescription="Capa"
-            android:padding="80dp"
+            android:padding="50dp"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_music" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
+            android:layout_marginStart="24dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -122,7 +122,7 @@
             android:id="@+id/back15"
             android:layout_width="56dp"
             android:layout_height="56dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/btn_round"
             android:contentDescription="Recuar 15 segundos">
 
@@ -148,7 +148,7 @@
                     android:id="@+id/play"
                     android:layout_width="72dp"
                     android:layout_height="72dp"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:background="@drawable/btn_play"
                     android:contentDescription="Tocar ou pausar"
                     android:scaleType="centerInside"
@@ -158,7 +158,7 @@
             android:id="@+id/fwd15"
             android:layout_width="56dp"
             android:layout_height="56dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/btn_round"
             android:contentDescription="Avançar 15 segundos">
 
@@ -184,7 +184,7 @@
                     android:id="@+id/next"
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
                     android:background="@drawable/btn_round"
                     android:contentDescription="Seguinte"
                     android:src="@drawable/ic_next" />

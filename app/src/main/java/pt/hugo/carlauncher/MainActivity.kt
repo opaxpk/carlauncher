@@ -77,7 +77,9 @@ class MainActivity : Activity() {
         signal(sigLeft, d.left); signal(sigRight, d.right)
         signal(mapLeft, d.left); signal(mapRight, d.right)
         bigSpeed?.text = d.speed.toString()
-        bigRpm?.text = "km/h · " + "%,d rpm".format(pt, d.rpm)
+        bigRpm?.text = android.text.SpannableString("km/h · " + "%,d rpm".format(pt, d.rpm)).apply {
+            setSpan(android.text.style.ForegroundColorSpan(getColor(R.color.mute)), 0, 6, 0)
+        }
         mapSpeed?.text = d.speed.toString()
         mapRpm?.text = "%,d rpm".format(pt, d.rpm)
         mapDoors?.let { it.text = d.doors.describe(); Ui.hide(it, !d.doors.any) }

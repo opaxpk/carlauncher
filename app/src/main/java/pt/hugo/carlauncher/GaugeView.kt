@@ -57,7 +57,7 @@ class GaugeView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) :
 
     override fun onDraw(cv: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        val size = min(w, h * 1.25f)
+        val size = min(w, h * 1.1f)
         val stroke = size * 0.055f
         val r = size / 2 - stroke * 2f // espaço à volta para as marcas
         val cx = w / 2
