@@ -66,4 +66,5 @@ dependencies {
     // Só para tirar capturas dos ecrãs no GitHub (Robolectric com gráficos nativos).
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("androidx.test:core:1.6.1")
 }
