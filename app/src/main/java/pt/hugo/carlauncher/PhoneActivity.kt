@@ -189,8 +189,8 @@ class PhoneActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
 
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        col.addView(field, LinearLayout.LayoutParams(dp(3 * 104), dp(56)).apply { bottomMargin = dp(8) })
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        col.addView(field, LinearLayout.LayoutParams(dp(3 * 104 + 24 + 72), dp(56)).apply { bottomMargin = dp(8) })
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
         val grid = GridLayout(this).apply { columnCount = 3 }
         listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#").forEach { k ->
             grid.addView(Button(this).apply {

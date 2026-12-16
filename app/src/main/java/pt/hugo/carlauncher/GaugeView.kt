@@ -49,47 +49,66 @@ class GaugeView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) :
         invalidate()
     }
 
+    /**
+     * Modo, escolhido pela tag no XML: sem tag mostra velocidade (fora) e rotações (dentro) com os piscas;
+     * "speed" ou "rpm" mostram só um valor, para o tema Instrumentos.
+     */
+    private val mode get() = tag as? String ?: ""
+
     override fun onDraw(cv: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
         val size = min(w, h * 1.25f)
         val stroke = size * 0.055f
-        val r = size / 2 - stroke * 2f // espaço à volta para as marcas 0, 100 e 200
+        val r = size / 2 - stroke * 2f // espaço à volta para as marcas
         val cx = w / 2
         val cy = h / 2 + r * 0.12f
         val start = 150f; val sweep = 240f
+        val isRpm = mode == "rpm"
+        val value = if (isRpm) rpm else speed
+        val max = if (isRpm) maxRpm else maxSpeed
 
         track.strokeWidth = stroke; arc.strokeWidth = stroke
         rect.set(cx - r, cy - r, cx + r, cy + r)
         cv.drawArc(rect, start, sweep, false, track)
-        cv.drawArc(rect, start, sweep * (speed.coerceIn(0, maxSpeed) / maxSpeed.toFloat()).coerceAtLeast(0.004f), false, arc)
+        val main = if (isRpm) rpmArc.also {
+            it.strokeWidth = stroke
+            it.color = context.getColor(if (rpm > maxRpm * 0.85) R.color.warn else R.color.ink)
+        } else arc
+        cv.drawArc(rect, start, sweep * (value.coerceIn(0, max) / max.toFloat()).coerceAtLeast(0.004f), false, main)
 
-        val r2 = r - stroke * 1.6f
-        val s2 = stroke * 0.45f
-        track.strokeWidth = s2; rpmArc.strokeWidth = s2
-        rect.set(cx - r2, cy - r2, cx + r2, cy + r2)
-        cv.drawArc(rect, start, sweep, false, track)
-        rpmArc.color = context.getColor(if (rpm > maxRpm * 0.85) R.color.warn else R.color.ink)
-        cv.drawArc(rect, start, sweep * (rpm.coerceIn(0, maxRpm) / maxRpm.toFloat()).coerceAtLeast(0.004f), false, rpmArc)
+        if (mode.isEmpty()) {
+            val r2 = r - stroke * 1.6f
+            val s2 = stroke * 0.45f
+            track.strokeWidth = s2; rpmArc.strokeWidth = s2
+            rect.set(cx - r2, cy - r2, cx + r2, cy + r2)
+            cv.drawArc(rect, start, sweep, false, track)
+            rpmArc.color = context.getColor(if (rpm > maxRpm * 0.85) R.color.warn else R.color.ink)
+            cv.drawArc(rect, start, sweep * (rpm.coerceIn(0, maxRpm) / maxRpm.toFloat()).coerceAtLeast(0.004f), false, rpmArc)
+        }
 
-        big.textSize = r * 0.62f
-        cv.drawText(speed.toString(), cx, cy + big.textSize * 0.3f, big)
+        val label = if (isRpm) "%,d".format(rpm).replace(',', ' ') else speed.toString()
+        big.textSize = r * (if (isRpm) 0.42f else 0.62f)
+        cv.drawText(label, cx, cy + big.textSize * 0.3f, big)
         small.textSize = r * 0.14f
-        cv.drawText("km/h", cx, cy + big.textSize * 0.3f + small.textSize * 1.4f, small)
-        rpmText.textSize = r * 0.16f
-        cv.drawText("%,d rpm".format(rpm).replace(',', ' '), cx, cy + r * 0.78f, rpmText)
+        cv.drawText(if (isRpm) "rpm" else "km/h", cx, cy + big.textSize * 0.3f + small.textSize * 1.6f, small)
+        if (mode.isEmpty()) {
+            rpmText.textSize = r * 0.16f
+            cv.drawText("%,d rpm".format(rpm).replace(',', ' '), cx, cy + r * 0.78f, rpmText)
+        }
 
-        // Marcas de velocidade (0, 100, 200) no arco de fora; as rotações estão escritas por baixo.
+        // Marcas no arco de fora: 0, 100 e 200 km/h, ou 0, 2500 e 5000 rpm.
         tick.textSize = 12 * resources.displayMetrics.scaledDensity
         val rt = r + stroke * 1.3f
-        for (v in intArrayOf(0, 100, 200)) {
-            val ang = Math.toRadians((start + sweep * v / maxSpeed).toDouble())
+        val marks = if (isRpm) intArrayOf(0, maxRpm / 2, maxRpm) else intArrayOf(0, 100, 200)
+        for (v in marks) {
+            val ang = Math.toRadians((start + sweep * v / max).toDouble())
             val tx = cx + (rt * Math.cos(ang)).toFloat()
             val ty = cy + (rt * Math.sin(ang)).toFloat() + tick.textSize * 0.35f
             cv.drawText(v.toString(), tx, ty, tick)
         }
 
         // Etiqueta curta quando os dados são inventados.
-        if (!live) {
+        if (!live && !isRpm) {
             demoText.textSize = 12 * resources.displayMetrics.scaledDensity
             val tw = demoText.measureText("DEMO") / 2 + 10 * dp
             val ty = cy - big.textSize * 0.55f
@@ -98,9 +117,11 @@ class GaugeView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) :
             cv.drawText("DEMO", cx, ty, demoText)
         }
 
-        val a = size * 0.08f
-        arrow(cv, a * 0.6f, a, a, true, if (left) arrowOn else arrowOff)
-        arrow(cv, w - a * 0.6f, a, a, false, if (right) arrowOn else arrowOff)
+        if (mode.isEmpty()) {
+            val a = size * 0.08f
+            arrow(cv, a * 0.6f, a, a, true, if (left) arrowOn else arrowOff)
+            arrow(cv, w - a * 0.6f, a, a, false, if (right) arrowOn else arrowOff)
+        }
     }
 
     private fun arrow(cv: Canvas, x: Float, y: Float, s: Float, pointsLeft: Boolean, p: Paint) {

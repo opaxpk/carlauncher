@@ -91,6 +91,21 @@ class SettingsActivity : Activity() {
         setContentView(page)
         scroll.requestFocus()
 
+        heading("Tema do ecrã inicial", colLeft)
+        note("Também podes trocar a deslizar o dedo para o lado no ecrã inicial.")
+        val themes = RadioGroup(this)
+        Themes.all.forEachIndexed { i, t ->
+            themes.addView(RadioButton(this).apply {
+                id = 100 + i
+                text = t.label + "  ·  " + t.about
+                textSize = Ui.M; setTextColor(getColor(R.color.ink))
+                minHeight = dp(48)
+            })
+        }
+        themes.check(100 + Themes.all.indexOf(Themes.current()))
+        themes.setOnCheckedChangeListener { _, id -> Prefs.theme = Themes.all[id - 100].id }
+        box.addView(themes)
+
         heading("Estado", colLeft)
         status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         box.addView(status)
