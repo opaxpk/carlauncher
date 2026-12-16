@@ -116,7 +116,7 @@ class ScreensTest {
 
     private val realData = CarData(
         speed = 87, rpm = 2300, odometerKm = 148230, left = true,
-        doors = Doors(rl = true, trunk = true), fuelL = 31, gear = "D", live = true,
+        doors = Doors(rl = true, trunk = true), fuelL = 31, gear = "D", live = true, handbrake = true, lowBeam = true, belt = false,
     )
 
     @Test fun mainLive() {
