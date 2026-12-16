@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="pt.hugo.carlauncher.ScreensTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-16T09:38:19.008Z" hostname="runnervm5g69j" time="7.79">
+  <properties/>
+  <testcase name="mainFull" classname="pt.hugo.carlauncher.ScreensTest" time="5.564"/>
+  <testcase name="apps" classname="pt.hugo.carlauncher.ScreensTest" time="0.358"/>
+  <testcase name="main" classname="pt.hugo.carlauncher.ScreensTest" time="0.42"/>
+  <testcase name="phone" classname="pt.hugo.carlauncher.ScreensTest" time="0.447"/>
+  <testcase name="probe" classname="pt.hugo.carlauncher.ScreensTest" time="0.198"/>
+  <testcase name="settings" classname="pt.hugo.carlauncher.ScreensTest" time="0.801"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
+]]></system-err>
+</testsuite>
