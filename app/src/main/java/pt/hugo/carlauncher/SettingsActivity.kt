@@ -20,8 +20,8 @@ import android.widget.TextView
 
 class SettingsActivity : Activity() {
     private lateinit var box: LinearLayout
-    private lateinit var left: LinearLayout
-    private lateinit var right: LinearLayout
+    private lateinit var colLeft: LinearLayout
+    private lateinit var colRight: LinearLayout
     private lateinit var status: LinearLayout
     private var statusKey = ""
     private lateinit var raw: TextView
@@ -66,14 +66,14 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Duas colunas de cartões, cada uma com no máximo 640 dp, centradas no ecrã largo do rádio.
         val colW = minOf(dp(640), (resources.displayMetrics.widthPixels - dp(24 + 12)) / 2)
-        left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        colLeft = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        colRight = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val cols = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(8), 0, dp(40))
-            addView(left, LinearLayout.LayoutParams(colW, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(right, LinearLayout.LayoutParams(colW, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(12) })
+            addView(colLeft, LinearLayout.LayoutParams(colW, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(colRight, LinearLayout.LayoutParams(colW, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(12) })
         }
         // O próprio ScrollView fica com o foco, para o Android não saltar para um campo de texto lá em cima.
         val scroll = ScrollView(this).apply {
@@ -91,21 +91,21 @@ class SettingsActivity : Activity() {
         setContentView(page)
         scroll.requestFocus()
 
-        heading("Estado", left)
+        heading("Estado", colLeft)
         status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         box.addView(status)
 
-        heading("Launcher", left)
+        heading("Launcher", colLeft)
         note("Para o rádio abrir sempre este ecrã ao ligar, escolhe o Carlauncher como ecrã principal.")
         button("Escolher launcher predefinido") { SysScreens.openHomeChooser(this) }
 
-        heading("Música por Bluetooth", left)
+        heading("Música por Bluetooth", colLeft)
         note("Para ver o nome da música e usar os botões, dá ao Carlauncher acesso às notificações.")
         button("Dar acesso às notificações") { SysScreens.openNotificationAccess(this) }
         button("Escolher a app de Bluetooth do rádio") { pick("bt") }
         note("Os botões −15 s e +15 s tentam por esta ordem: salto exato, avanço rápido, tecla de multimédia por Bluetooth. Diz-me qual funciona com o Spotify no iPhone.")
 
-        heading("Mapa", left)
+        heading("Mapa", colLeft)
         note("O mapa do ecrã inicial é o OpenStreetMap e precisa de internet (hotspot do iPhone). As zonas já vistas ficam guardadas no rádio. O botão Navegar abre o Google Maps (ou outra app) com a barra do carro por cima.")
         box.addView(Switch(this).apply {
             text = "Mapa roda com o carro (direção para cima, como no Waze)"
@@ -116,7 +116,7 @@ class SettingsActivity : Activity() {
         })
         button("Escolher a app de mapas") { pick("map") }
 
-        heading("CarPlay (experimental)", left)
+        heading("CarPlay (experimental)", colLeft)
         button("Escolher a app de CarPlay") { pick("carplay") }
         box.addView(Switch(this).apply {
             text = "Mostrar a barra do carro por cima de outras apps"
@@ -127,7 +127,7 @@ class SettingsActivity : Activity() {
         })
         button("Dar permissão para mostrar por cima") { SysScreens.openOverlayPermission(this) }
 
-        heading("Dados do carro", right)
+        heading("Dados do carro", colRight)
         val group = RadioGroup(this)
         val mcu = RadioButton(this).apply { text = "Dados reais do carro (MCU do rádio)"; id = 3; textSize = Ui.M; setTextColor(getColor(R.color.ink)) }
         val demo = RadioButton(this).apply { text = "Demonstração (dados inventados)"; id = 1; textSize = Ui.M; setTextColor(getColor(R.color.ink)) }
@@ -154,7 +154,7 @@ class SettingsActivity : Activity() {
         box.addView(TextView(this).apply { text = "Últimos dados recebidos"; textSize = Ui.S; setTextColor(getColor(R.color.mute)); setPadding(0, dp(12), 0, 0) })
         raw = note("")
 
-        heading("Avançado", right)
+        heading("Avançado", colRight)
         note("Ferramentas usadas para descobrir os dados do carro. Não são precisas no dia a dia.")
         button("Investigar CAN") { startActivity(Intent(this, ProbeActivity::class.java)) }
         box.addView(TextView(this).apply {
