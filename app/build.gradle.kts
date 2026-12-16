@@ -54,3 +54,8 @@ dependencies {
     // Só para desenhar o QR code do endereço de partilha por Wi-Fi.
     implementation("com.google.zxing:core:3.5.3")
 }
+
+dependencies {
+    // Mapa OpenStreetMap dentro do launcher (sem chave de API).
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+}

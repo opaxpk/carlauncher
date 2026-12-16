@@ -32,6 +32,9 @@ class MainActivity : Activity() {
     private lateinit var date: TextView
     private lateinit var carplaySub: TextView
 
+    private lateinit var mapPanel: MapPanel
+    private lateinit var mapInfo: TextView
+    private lateinit var expand: TextView
     private val h = Handler(Looper.getMainLooper())
     private val pt = Locale("pt", "PT")
     private var dragging = false
@@ -47,6 +50,15 @@ class MainActivity : Activity() {
             d.gear.ifEmpty { null },
             if (d.handbrake) "Travão de mão" else null,
         ).joinToString(" · ")
+        if (::mapInfo.isInitialized) {
+            mapInfo.text = buildString {
+                if (d.left) append("◀  ")
+                append("${d.speed} km/h  ·  ${d.rpm} rpm")
+                if (d.right) append("  ▶")
+                if (d.doors.any) append("\n").append(d.doors.describe())
+            }
+            mapInfo.setTextColor(getColor(if (d.doors.any) R.color.warn else R.color.ink))
+        }
         source.text = if (d.live) CarHub.sourceLabel else "DEMO · dados inventados, ainda não vêm do carro"
         source.setTextColor(getColor(if (d.live) R.color.mute else R.color.warn))
     }
@@ -82,6 +94,16 @@ class MainActivity : Activity() {
         clock = findViewById(R.id.clock)
         date = findViewById(R.id.date)
         carplaySub = findViewById(R.id.carplaySub)
+
+        mapInfo = findViewById(R.id.mapInfo)
+        expand = findViewById(R.id.expand)
+        (findViewById<View>(R.id.mapHolder).parent as View).clipToOutline = true
+        mapPanel = MapPanel(this, findViewById(R.id.mapHolder))
+        if (mapPanel.hasPermission()) mapPanel.enableLocation()
+        else requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+        findViewById<View>(R.id.recenter).setOnClickListener { mapPanel.recenter() }
+        expand.setOnClickListener { setFullMap(!Prefs.bool("map_full")) }
+        setFullMap(Prefs.bool("map_full"))
 
         play.setOnClickListener { MediaHub.playPause(this) }
         findViewById<View>(R.id.next).setOnClickListener { MediaHub.next(this) }
@@ -160,6 +182,19 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == 2) mapPanel.enableLocation()
+    }
+
+    /** Mapa no seu canto ou em ecrã inteiro (com velocidade e rotações por cima). */
+    private fun setFullMap(full: Boolean) {
+        Prefs.put("map_full", full)
+        findViewById<View>(R.id.carPanel).visibility = if (full) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.sideCol).visibility = if (full) View.GONE else View.VISIBLE
+        mapInfo.visibility = if (full) View.VISIBLE else View.GONE
+        expand.text = if (full) "Reduzir" else "Ecrã inteiro"
+    }
+
     /** App de mapa escolhida, ou o Google Maps / Waze se estiverem instalados. */
     private fun mapPackage(): String? {
         if (Prefs.mapApp.isNotEmpty()) return Prefs.mapApp
@@ -173,16 +208,18 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        mapPanel.onResume()
         MediaHub.refresh(this)
         CarHub.add(carListener)
         MediaHub.add(mediaListener)
-        findViewById<TextView>(R.id.mapSub).text = mapPackage()?.let { Apps.label(this, it) } ?: "Toca para escolher a app"
-        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "Experimental · escolher app"
-        else "Experimental · " + Apps.label(this, Prefs.carplayApp)
+        findViewById<TextView>(R.id.mapSub).text = mapPackage()?.let { Apps.label(this, it) } ?: "escolher"
+        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "escolher app"
+        else Apps.label(this, Prefs.carplayApp)
         h.post(ticker)
     }
 
     override fun onPause() {
+        mapPanel.onPause()
         CarHub.remove(carListener)
         MediaHub.remove(mediaListener)
         h.removeCallbacks(ticker)
@@ -201,7 +238,7 @@ class MainActivity : Activity() {
             art.setImageBitmap(n.art); art.setPadding(0, 0, 0, 0)
         } else {
             art.setImageResource(R.drawable.ic_music)
-            val p = (22 * resources.displayMetrics.density).toInt()
+            val p = (14 * resources.displayMetrics.density).toInt()
             art.setPadding(p, p, p, p)
         }
         play.setImageResource(if (n.playing) R.drawable.ic_pause else R.drawable.ic_play)
