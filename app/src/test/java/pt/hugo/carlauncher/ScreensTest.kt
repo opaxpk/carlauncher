@@ -133,4 +133,16 @@ class ScreensTest {
         snap(a, "11-mapa-ecra-inteiro-real")
         Prefs.put("map_full", false)
     }
+
+    private fun themeShot(id: String, name: String) {
+        grant(); Prefs.source = "broadcast"; Prefs.put("map_full", false); Prefs.theme = id
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        CarHub.start(a); idle(100); CarHub.post(realData); idle()
+        snap(a, name)
+        Prefs.theme = "mapa"
+    }
+
+    @Test fun temaMusica() = themeShot("musica", "12-tema-musica")
+    @Test fun temaInstrumentos() = themeShot("instrumentos", "13-tema-instrumentos")
+    @Test fun temaMinimo() = themeShot("minimo", "14-tema-minimo")
 }
