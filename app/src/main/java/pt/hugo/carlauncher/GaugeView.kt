@@ -78,7 +78,7 @@ class GaugeView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) :
         rpmText.textSize = r * 0.16f
         cv.drawText("%,d rpm".format(rpm).replace(',', ' '), cx, cy + r * 0.78f, rpmText)
 
-        // Marcas de velocidade (0, 100, 200) no arco de fora e de rotações (0 e 5k rpm) no de dentro.
+        // Marcas de velocidade (0, 100, 200) no arco de fora; as rotações estão escritas por baixo.
         tick.textSize = 12 * resources.displayMetrics.scaledDensity
         val rt = r + stroke * 1.3f
         for (v in intArrayOf(0, 100, 200)) {
@@ -86,11 +86,6 @@ class GaugeView @JvmOverloads constructor(c: Context, a: AttributeSet? = null) :
             val tx = cx + (rt * Math.cos(ang)).toFloat()
             val ty = cy + (rt * Math.sin(ang)).toFloat() + tick.textSize * 0.35f
             cv.drawText(v.toString(), tx, ty, tick)
-        }
-        for (v in intArrayOf(0, 5)) {
-            val ang = Math.toRadians((start + sweep * v * 1000f / maxRpm).toDouble())
-            val ri = r2 - s2 * 3f
-            cv.drawText(if (v == 0) "0" else "${v}k rpm", cx + (ri * Math.cos(ang)).toFloat(), cy + (ri * Math.sin(ang)).toFloat() + tick.textSize * 0.35f, tick)
         }
 
         // Etiqueta curta quando os dados são inventados.
