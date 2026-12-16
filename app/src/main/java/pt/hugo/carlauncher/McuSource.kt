@@ -148,5 +148,11 @@ class McuSource(private val ctx: Context) : CarSource {
         }
     }
 
-    private fun gearName(g: Int) = when (g) { 0 -> "P"; 1 -> "R"; 2 -> "N"; 4 -> "D"; 5 -> "S"; 6 -> "M"; else -> "" }
+    /**
+     * Mudança vinda do MCU. Numa caixa manual o MCU não sabe a mudança e manda sempre 0 ("P"),
+     * por isso aí só se mostra a marcha-atrás (que o rádio conhece por causa da câmara).
+     */
+    private fun gearName(g: Int) =
+        if (!Prefs.automatic) (if (g == 1) "R" else "")
+        else when (g) { 0 -> "P"; 1 -> "R"; 2 -> "N"; 4 -> "D"; 5 -> "S"; 6 -> "M"; else -> "" }
 }

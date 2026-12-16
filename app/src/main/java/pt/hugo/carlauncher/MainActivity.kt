@@ -73,7 +73,7 @@ class MainActivity : Activity() {
             if (gear == null) d.gear.ifEmpty { null } else null,
             if (d.handbrake) "Travão de mão" else null,
         ).joinToString(" · ")
-        gear?.text = d.gear.ifEmpty { "–" }
+        gear?.text = d.gear
         signal(sigLeft, d.left); signal(sigRight, d.right)
         signal(mapLeft, d.left); signal(mapRight, d.right)
         bigSpeed?.text = d.speed.toString()

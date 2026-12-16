@@ -150,6 +150,13 @@ class SettingsActivity : Activity() {
         group.addView(mcu); group.addView(demo); group.addView(bc)
         group.check(when (Prefs.source) { "broadcast" -> 2; "demo" -> 1; else -> 3 })
         box.addView(group)
+        box.addView(Switch(this).apply {
+            text = "Caixa automática (mostrar P, N, D). Desligado: caixa manual, só aparece o R."
+            textSize = Ui.M; setTextColor(getColor(R.color.ink))
+            isChecked = Prefs.automatic
+            minHeight = dp(48)
+            setOnCheckedChangeListener { _, on -> Prefs.automatic = on }
+        })
         note("Quando descobrirmos como a app CAN do rádio partilha os dados, preenche aqui os nomes. Fica em branco o que não souberes.")
         for ((key, label) in Prefs.broadcastKeys) {
             box.addView(TextView(this).apply { text = label; textSize = Ui.S; setTextColor(getColor(R.color.mute)); setPadding(0, dp(8), 0, 0) })
