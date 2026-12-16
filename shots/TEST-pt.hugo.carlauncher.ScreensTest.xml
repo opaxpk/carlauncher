@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="pt.hugo.carlauncher.ScreensTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-16T10:23:52.871Z" hostname="runnervm5g69j" time="8.955">
+<testsuite name="pt.hugo.carlauncher.ScreensTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-16T11:42:52.371Z" hostname="ip-10-0-128-92" time="7.809">
   <properties/>
-  <testcase name="mainFullLive" classname="pt.hugo.carlauncher.ScreensTest" time="5.616"/>
-  <testcase name="mainFull" classname="pt.hugo.carlauncher.ScreensTest" time="0.461"/>
-  <testcase name="mainLive" classname="pt.hugo.carlauncher.ScreensTest" time="0.334"/>
-  <testcase name="temaMinimo" classname="pt.hugo.carlauncher.ScreensTest" time="0.236"/>
-  <testcase name="apps" classname="pt.hugo.carlauncher.ScreensTest" time="0.298"/>
-  <testcase name="main" classname="pt.hugo.carlauncher.ScreensTest" time="0.371"/>
-  <testcase name="temaMusica" classname="pt.hugo.carlauncher.ScreensTest" time="0.238"/>
-  <testcase name="phone" classname="pt.hugo.carlauncher.ScreensTest" time="0.422"/>
-  <testcase name="probe" classname="pt.hugo.carlauncher.ScreensTest" time="0.187"/>
-  <testcase name="settings" classname="pt.hugo.carlauncher.ScreensTest" time="0.636"/>
-  <testcase name="temaInstrumentos" classname="pt.hugo.carlauncher.ScreensTest" time="0.156"/>
+  <testcase name="mainFullLive" classname="pt.hugo.carlauncher.ScreensTest" time="4.843"/>
+  <testcase name="mainFull" classname="pt.hugo.carlauncher.ScreensTest" time="0.402"/>
+  <testcase name="mainLive" classname="pt.hugo.carlauncher.ScreensTest" time="0.404"/>
+  <testcase name="temaMinimo" classname="pt.hugo.carlauncher.ScreensTest" time="0.17"/>
+  <testcase name="apps" classname="pt.hugo.carlauncher.ScreensTest" time="0.274"/>
+  <testcase name="main" classname="pt.hugo.carlauncher.ScreensTest" time="0.249"/>
+  <testcase name="temaMusica" classname="pt.hugo.carlauncher.ScreensTest" time="0.165"/>
+  <testcase name="phone" classname="pt.hugo.carlauncher.ScreensTest" time="0.355"/>
+  <testcase name="probe" classname="pt.hugo.carlauncher.ScreensTest" time="0.191"/>
+  <testcase name="settings" classname="pt.hugo.carlauncher.ScreensTest" time="0.614"/>
+  <testcase name="temaInstrumentos" classname="pt.hugo.carlauncher.ScreensTest" time="0.141"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
 ]]></system-err>
