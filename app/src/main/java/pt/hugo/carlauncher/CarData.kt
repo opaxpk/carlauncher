@@ -36,5 +36,9 @@ data class CarData(
     val gear: String = "",
     val brake: Boolean = false,
     val handbrake: Boolean = false,
+    val lowBeam: Boolean = false,
+    val highBeam: Boolean = false,
+    /** Cinto apertado; null enquanto o rádio nunca tiver mostrado que tem este sinal. */
+    val belt: Boolean? = null,
     val live: Boolean = false,
 )

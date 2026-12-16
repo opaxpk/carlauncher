@@ -33,6 +33,11 @@ object Prefs {
         get() = str("bt_app")
         set(v) = put("bt_app", v)
 
+    /** Caixa automática. O carro do Hugo é manual: aí não se mostra P/N/D, só R. */
+    var automatic: Boolean
+        get() = bool("automatic", false)
+        set(v) = put("automatic", v)
+
     /** Tema do ecrã inicial (ver Themes). */
     var theme: String
         get() = str("theme", "mapa")

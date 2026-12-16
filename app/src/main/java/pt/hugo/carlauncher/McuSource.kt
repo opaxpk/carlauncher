@@ -94,6 +94,27 @@ class McuSource(private val ctx: Context) : CarSource {
         } catch (_: Throwable) {}
     }
 
+    private var beltSeen = false
+    private var lastDump = 0L
+
+    /** Todos os campos do pacote de estado do rádio, para descobrir dados que ainda não usamos. */
+    private fun dump(o: Any): String = try {
+        o.javaClass.methods
+            .filter { it.parameterCount == 0 && (it.name.startsWith("get") || it.name.startsWith("is")) && it.name != "getClass" }
+            .sortedBy { it.name }
+            .joinToString("\n") { m ->
+                val v = try { m.invoke(o) } catch (t: Throwable) { "erro" }
+                val text = when (v) {
+                    is ByteArray -> v.joinToString(" ") { "%02X".format(it.toInt() and 0xff) }
+                    is IntArray -> v.joinToString(" ")
+                    is Byte -> "%d (0x%02X)".format(v.toInt(), v.toInt() and 0xff)
+                    is Int -> "%d (0x%X)".format(v, v)
+                    else -> v.toString()
+                }
+                m.name.removePrefix("get").removePrefix("m") + " = " + text
+            }
+    } catch (t: Throwable) { "Não deu para ler: ${t.message}" }
+
     private val poll = object : Runnable {
         override fun run() {
             if (!running) return
@@ -112,6 +133,9 @@ class McuSource(private val ctx: Context) : CarSource {
                     val gear = num(st, "getmGearStatus") ?: -1
                     val fuel = num(st, "getmGasLiter") ?: -1
                     val lightValid = light and 0x80 == 0
+                    // Só se confia no sinal do cinto depois de o ver ligado uma vez; se o rádio não o tiver,
+                    // ficava sempre "por apertar".
+                    if (io and 4 != 0) beltSeen = true
                     CarHub.post(
                         CarData(
                             speed = speed.coerceIn(0, 400),
@@ -130,6 +154,9 @@ class McuSource(private val ctx: Context) : CarSource {
                             gear = gearName(gear),
                             brake = io and 2 != 0,
                             handbrake = io and 1 != 0,
+                            lowBeam = light and 32 != 0,
+                            highBeam = light and 64 != 0,
+                            belt = if (beltSeen) io and 4 != 0 else null,
                             live = true,
                         )
                     )
@@ -137,6 +164,7 @@ class McuSource(private val ctx: Context) : CarSource {
                         "MCU: velocidade=$speed rpm=$rpm km=$km luzes=0x%02X portas=0x%02X io=0x%02X mudança=$gear combustível=$fuel"
                             .format(light and 0xff, door and 0xff, io and 0xff)
                     )
+                    if (now - lastDump > 1000) { CarHub.fields = dump(st); lastDump = now }
                     errors = 0
                 }
             } catch (t: Throwable) {
@@ -148,5 +176,11 @@ class McuSource(private val ctx: Context) : CarSource {
         }
     }
 
-    private fun gearName(g: Int) = when (g) { 0 -> "P"; 1 -> "R"; 2 -> "N"; 4 -> "D"; 5 -> "S"; 6 -> "M"; else -> "" }
+    /**
+     * Mudança vinda do MCU. Numa caixa manual o MCU não sabe a mudança e manda sempre 0 ("P"),
+     * por isso aí só se mostra a marcha-atrás (que o rádio conhece por causa da câmara).
+     */
+    private fun gearName(g: Int) =
+        if (!Prefs.automatic) (if (g == 1) "R" else "")
+        else when (g) { 0 -> "P"; 1 -> "R"; 2 -> "N"; 4 -> "D"; 5 -> "S"; 6 -> "M"; else -> "" }
 }
