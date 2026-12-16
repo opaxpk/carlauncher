@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tema Música: carro à esquerda, música em grande ao centro, atalhos à direita. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <include layout="@layout/part_car" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.95" />
+
+    <LinearLayout
+        android:id="@+id/mediaCard"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1.75"
+        android:background="@drawable/card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="28dp">
+
+        <ImageView
+            android:id="@+id/art"
+            android:layout_width="300dp"
+            android:layout_height="300dp"
+            android:background="@drawable/btn_text"
+            android:contentDescription="Capa"
+            android:padding="80dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_music" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Nada a tocar"
+                android:textColor="@color/ink"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Liga o iPhone por Bluetooth"
+                android:textColor="@color/mute"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/access"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="40dp"
+                android:text="Dar acesso para ver a música"
+                android:textColor="@color/acc"
+                android:textSize="16sp"
+                android:visibility="gone" />
+
+            <SeekBar
+                android:id="@+id/progress"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:layout_marginTop="16dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                android:progressBackgroundTint="@color/line"
+                android:progressTint="@color/acc"
+                android:thumbTint="@color/acc" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/pos"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/hint"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/dur"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/hint"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/prev"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/btn_round"
+                    android:contentDescription="Anterior"
+                    android:src="@drawable/ic_prev" />
+
+                <FrameLayout
+            android:id="@+id/back15"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/btn_round"
+            android:contentDescription="Recuar 15 segundos">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_replay" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="3dp"
+                android:text="15"
+                android:textColor="@color/ink"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+                <ImageButton
+                    android:id="@+id/play"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/btn_play"
+                    android:contentDescription="Tocar ou pausar"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_play" />
+
+                <FrameLayout
+            android:id="@+id/fwd15"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/btn_round"
+            android:contentDescription="Avançar 15 segundos">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_forward" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="3dp"
+                android:text="15"
+                android:textColor="@color/ink"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+                <ImageButton
+                    android:id="@+id/next"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/btn_round"
+                    android:contentDescription="Seguinte"
+                    android:src="@drawable/ic_next" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/map"
+                style="@style/MapButton"
+                android:layout_marginStart="0dp"
+                android:layout_marginTop="20dp"
+                android:drawableStart="@drawable/ic_nav"
+                android:text="Navegar" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <include layout="@layout/part_side" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="10dp" android:layout_weight="0.6" />
+</LinearLayout>

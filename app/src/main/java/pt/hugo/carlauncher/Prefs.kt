@@ -33,6 +33,11 @@ object Prefs {
         get() = str("bt_app")
         set(v) = put("bt_app", v)
 
+    /** Tema do ecrã inicial (ver Themes). */
+    var theme: String
+        get() = str("theme", "mapa")
+        set(v) = put("theme", v)
+
     /** Mapa a rodar com o carro (direção para cima), como no Waze. */
     var mapHeadingUp: Boolean
         get() = bool("map_heading", true)

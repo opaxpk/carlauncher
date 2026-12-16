@@ -10,64 +10,85 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.view.GestureDetector
+import android.view.MotionEvent
+import kotlin.math.abs
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
-    private lateinit var gauge: GaugeView
+    // Peças que existem em todos os temas.
     private lateinit var doors: DoorsView
     private lateinit var doorText: TextView
-    private lateinit var odo: TextView
-    private lateinit var source: TextView
     private lateinit var art: ImageView
     private lateinit var title: TextView
     private lateinit var artist: TextView
     private lateinit var access: TextView
     private lateinit var progress: SeekBar
-    private lateinit var pos: TextView
-    private lateinit var dur: TextView
     private lateinit var play: ImageButton
     private lateinit var clock: TextView
-    private lateinit var date: TextView
-    private lateinit var carplaySub: TextView
 
-    private lateinit var mapPanel: MapPanel
-    private lateinit var mapInfo: View
-    private lateinit var mapSpeed: TextView
-    private lateinit var mapRpm: TextView
-    private lateinit var mapDoors: TextView
-    private lateinit var mapLeft: ImageView
-    private lateinit var mapRight: ImageView
-    private lateinit var expand: TextView
-    private lateinit var navText: TextView
+    // Peças que só alguns temas têm (ficam a null nos outros).
+    private var gauge: GaugeView? = null
+    private var rpmGauge: GaugeView? = null
+    private var odo: TextView? = null
+    private var source: TextView? = null
+    private var pos: TextView? = null
+    private var dur: TextView? = null
+    private var date: TextView? = null
+    private var carplaySub: TextView? = null
+    private var gear: TextView? = null
+    private var sigLeft: ImageView? = null
+    private var sigRight: ImageView? = null
+    private var bigSpeed: TextView? = null
+    private var bigRpm: TextView? = null
+    private var navText: TextView? = null
+
+    // Só no tema Mapa.
+    private var mapPanel: MapPanel? = null
+    private var mapInfo: View? = null
+    private var mapSpeed: TextView? = null
+    private var mapRpm: TextView? = null
+    private var mapDoors: TextView? = null
+    private var mapLeft: ImageView? = null
+    private var mapRight: ImageView? = null
+    private var expand: TextView? = null
+
     private val h = Handler(Looper.getMainLooper())
     private val pt = Locale("pt", "PT")
     private var dragging = false
+    private var layoutId = 0
+    private lateinit var swipe: GestureDetector
 
     private val carListener: (CarData) -> Unit = { d ->
-        gauge.set(d)
+        gauge?.set(d)
+        rpmGauge?.set(d)
         doors.set(d.doors)
         doorText.text = d.doors.describe()
         doorText.setTextColor(getColor(if (d.doors.any) R.color.warn else R.color.mute))
-        odo.text = listOfNotNull(
+        odo?.text = listOfNotNull(
             if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else null,
             if (d.fuelL >= 0) "${d.fuelL} L" else null,
-            d.gear.ifEmpty { null },
+            if (gear == null) d.gear.ifEmpty { null } else null,
             if (d.handbrake) "Travão de mão" else null,
         ).joinToString(" · ")
-        if (::mapInfo.isInitialized) {
-            mapSpeed.text = d.speed.toString()
-            mapRpm.text = "%,d rpm".format(pt, d.rpm)
-            mapLeft.setColorFilter(getColor(if (d.left) R.color.ok else R.color.off))
-            mapRight.setColorFilter(getColor(if (d.right) R.color.ok else R.color.off))
-            mapDoors.text = d.doors.describe()
-            Ui.hide(mapDoors, !d.doors.any)
+        gear?.text = d.gear.ifEmpty { "–" }
+        signal(sigLeft, d.left); signal(sigRight, d.right)
+        signal(mapLeft, d.left); signal(mapRight, d.right)
+        bigSpeed?.text = d.speed.toString()
+        bigRpm?.text = "km/h · " + "%,d rpm".format(pt, d.rpm)
+        mapSpeed?.text = d.speed.toString()
+        mapRpm?.text = "%,d rpm".format(pt, d.rpm)
+        mapDoors?.let { it.text = d.doors.describe(); Ui.hide(it, !d.doors.any) }
+        source?.let {
+            // No tema Mínimo não há mostrador: aí o aviso DEMO aparece neste texto.
+            if (bigSpeed != null) { it.text = if (d.live) "" else "DEMO · dados inventados"; Ui.hide(it, d.live) }
+            else { it.text = if (d.live) CarHub.sourceLabel else ""; Ui.hide(it, !d.live) }
         }
-        // Com dados reais diz de onde vêm; em demonstração o aviso "DEMO" aparece no próprio mostrador.
-        source.text = if (d.live) CarHub.sourceLabel else ""
-        Ui.hide(source, !d.live)
     }
+
+    private fun signal(v: ImageView?, on: Boolean) = v?.setColorFilter(getColor(if (on) R.color.ok else R.color.off))
 
     private val mediaListener: (MediaHub.Now) -> Unit = { n -> renderMedia(n) }
 
@@ -75,7 +96,7 @@ class MainActivity : Activity() {
         override fun run() {
             val now = Date()
             clock.text = SimpleDateFormat("HH:mm", pt).format(now)
-            date.text = SimpleDateFormat("EEE, d MMM", pt).format(now)
+            date?.text = SimpleDateFormat("EEEE, d MMM", pt).format(now)
             updateProgress()
             h.postDelayed(this, 500)
         }
@@ -83,39 +104,51 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        gauge = findViewById(R.id.gauge)
+        val theme = Themes.current()
+        setContentView(theme.layout)
+        layoutId = theme.layout
         doors = findViewById(R.id.doors)
         doorText = findViewById(R.id.doorText)
-        odo = findViewById(R.id.odo)
-        source = findViewById(R.id.source)
         art = findViewById(R.id.art)
         title = findViewById(R.id.title)
         artist = findViewById(R.id.artist)
         access = findViewById(R.id.access)
         progress = findViewById(R.id.progress)
-        pos = findViewById(R.id.pos)
-        dur = findViewById(R.id.dur)
         play = findViewById(R.id.play)
         clock = findViewById(R.id.clock)
+
+        gauge = findViewById(R.id.gauge)
+        rpmGauge = findViewById(R.id.rpmGauge)
+        odo = findViewById(R.id.odo)
+        source = findViewById(R.id.source)
+        pos = findViewById(R.id.pos)
+        dur = findViewById(R.id.dur)
         date = findViewById(R.id.date)
         carplaySub = findViewById(R.id.carplaySub)
+        gear = findViewById(R.id.gear)
+        sigLeft = findViewById(R.id.sigLeft)
+        sigRight = findViewById(R.id.sigRight)
+        bigSpeed = findViewById(R.id.bigSpeed)
+        bigRpm = findViewById(R.id.bigRpm)
+        navText = findViewById<View>(R.id.map) as? TextView
 
-        mapInfo = findViewById(R.id.mapInfo)
-        mapSpeed = findViewById(R.id.mapSpeed)
-        mapRpm = findViewById(R.id.mapRpm)
-        mapDoors = findViewById(R.id.mapDoors)
-        mapLeft = findViewById(R.id.mapLeft)
-        mapRight = findViewById(R.id.mapRight)
-        expand = findViewById(R.id.expand)
-        navText = findViewById(R.id.map)
-        (findViewById<View>(R.id.mapHolder).parent as View).clipToOutline = true
-        mapPanel = MapPanel(this, findViewById(R.id.mapHolder))
-        if (mapPanel.hasPermission()) mapPanel.enableLocation()
-        else requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
-        findViewById<View>(R.id.recenter).setOnClickListener { mapPanel.recenter() }
-        expand.setOnClickListener { setFullMap(!Prefs.bool("map_full")) }
-        setFullMap(Prefs.bool("map_full"))
+        findViewById<android.widget.FrameLayout>(R.id.mapHolder)?.let { holder ->
+            mapInfo = findViewById(R.id.mapInfo)
+            mapSpeed = findViewById(R.id.mapSpeed)
+            mapRpm = findViewById(R.id.mapRpm)
+            mapDoors = findViewById(R.id.mapDoors)
+            mapLeft = findViewById(R.id.mapLeft)
+            mapRight = findViewById(R.id.mapRight)
+            expand = findViewById(R.id.expand)
+            (holder.parent as View).clipToOutline = true
+            val mp = MapPanel(this, holder)
+            mapPanel = mp
+            if (mp.hasPermission()) mp.enableLocation()
+            else requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+            findViewById<View>(R.id.recenter).setOnClickListener { mp.recenter() }
+            expand?.setOnClickListener { setFullMap(!Prefs.bool("map_full")) }
+            setFullMap(Prefs.bool("map_full"))
+        }
 
         play.setOnClickListener { MediaHub.playPause(this) }
         findViewById<View>(R.id.next).setOnClickListener { MediaHub.next(this) }
@@ -126,7 +159,7 @@ class MainActivity : Activity() {
 
         progress.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                if (fromUser) pos.text = fmt(p.toLong())
+                if (fromUser) pos?.text = fmt(p.toLong())
             }
             override fun onStartTrackingTouch(s: SeekBar) { dragging = true }
             override fun onStopTrackingTouch(s: SeekBar) {
@@ -135,33 +168,69 @@ class MainActivity : Activity() {
             }
         })
 
-        findViewById<View>(R.id.carplay).apply {
+        findViewById<View>(R.id.carplay)?.apply {
             setOnClickListener {
                 if (Prefs.carplayApp.isEmpty()) pick("carplay")
                 else Apps.open(this@MainActivity, Prefs.carplayApp)
             }
             setOnLongClickListener { pick("carplay"); true }
         }
-        findViewById<View>(R.id.map).apply {
+        findViewById<View>(R.id.map)?.apply {
             setOnClickListener {
                 val pkg = mapPackage()
                 if (pkg == null) pick("map") else Apps.open(this@MainActivity, pkg)
             }
             setOnLongClickListener { pick("map"); true }
         }
-        findViewById<View>(R.id.bt).apply {
+        findViewById<View>(R.id.bt)?.apply {
             setOnClickListener {
                 if (Prefs.bluetoothApp.isEmpty()) pick("bt")
                 else Apps.open(this@MainActivity, Prefs.bluetoothApp)
             }
             setOnLongClickListener { pick("bt"); true }
         }
-        findViewById<View>(R.id.mediaCard).setOnLongClickListener {
+        findViewById<View>(R.id.mediaCard)?.setOnLongClickListener {
             if (Prefs.bluetoothApp.isNotEmpty()) Apps.open(this, Prefs.bluetoothApp); true
         }
         findViewById<View>(R.id.phone).setOnClickListener { startActivity(Intent(this, PhoneActivity::class.java)) }
         findViewById<View>(R.id.apps).setOnClickListener { startActivity(Intent(this, AppsActivity::class.java)) }
         findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+
+        // Deslizar o dedo para o lado troca de tema (no tema Mapa, fora do mapa, que se arrasta).
+        swipe = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                val start = e1 ?: return false
+                if (overMap(start)) return false
+                val dx = e2.x - start.x; val dy = e2.y - start.y
+                if (abs(dx) < Ui.dp(this@MainActivity, 120) || abs(dx) < abs(dy) * 2 || abs(vx) < 600) return false
+                switchTheme(if (dx < 0) 1 else -1)
+                return true
+            }
+        })
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::swipe.isInitialized && swipe.onTouchEvent(ev)) {
+            ev.action = MotionEvent.ACTION_CANCEL
+            super.dispatchTouchEvent(ev)
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun overMap(e: MotionEvent): Boolean {
+        val holder = findViewById<View>(R.id.mapHolder) ?: return false
+        val loc = IntArray(2); holder.getLocationOnScreen(loc)
+        return e.rawX >= loc[0] && e.rawX <= loc[0] + holder.width && e.rawY >= loc[1] && e.rawY <= loc[1] + holder.height
+    }
+
+    private fun switchTheme(step: Int) {
+        val all = Themes.all
+        val i = all.indexOf(Themes.current())
+        val next = all[(i + step + all.size) % all.size]
+        Prefs.theme = next.id
+        android.widget.Toast.makeText(this, "Tema " + next.label, android.widget.Toast.LENGTH_SHORT).show()
+        recreate()
     }
 
     /**
@@ -195,7 +264,7 @@ class MainActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        if (requestCode == 2) mapPanel.enableLocation()
+        if (requestCode == 2) mapPanel?.enableLocation()
     }
 
     /** Mapa no seu canto ou em ecrã inteiro (com velocidade e rotações por cima). */
@@ -203,9 +272,9 @@ class MainActivity : Activity() {
         Prefs.put("map_full", full)
         findViewById<View>(R.id.carPanel).visibility = if (full) View.GONE else View.VISIBLE
         findViewById<View>(R.id.sideCol).visibility = if (full) View.GONE else View.VISIBLE
-        mapInfo.visibility = if (full) View.VISIBLE else View.GONE
-        expand.text = if (full) "Reduzir" else "Ecrã inteiro"
-        expand.setCompoundDrawablesRelativeWithIntrinsicBounds(
+        mapInfo?.visibility = if (full) View.VISIBLE else View.GONE
+        expand?.text = if (full) "Reduzir" else "Ecrã inteiro"
+        expand?.setCompoundDrawablesRelativeWithIntrinsicBounds(
             if (full) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen, 0, 0, 0)
     }
 
@@ -222,20 +291,21 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        mapPanel.onResume()
+        if (Themes.current().layout != layoutId) { recreate(); return }
+        mapPanel?.onResume()
         MediaHub.refresh(this)
         CarHub.add(carListener)
         MediaHub.add(mediaListener)
-        navText.text = if (mapPackage() == null) "Escolher app de mapas" else "Navegar"
+        navText?.text = if (mapPackage() == null) "Escolher app de mapas" else "Navegar"
         // O carro não tem CarPlay de origem: o atalho só aparece se houver uma app escolhida nas Definições.
-        Ui.hide(findViewById(R.id.carplay), Prefs.carplayApp.isEmpty())
-        carplaySub.text = if (Prefs.carplayApp.isEmpty()) "" else Apps.label(this, Prefs.carplayApp)
-        mapPanel.headingUp = Prefs.mapHeadingUp
+        findViewById<View>(R.id.carplay)?.let { Ui.hide(it, Prefs.carplayApp.isEmpty()) }
+        carplaySub?.text = if (Prefs.carplayApp.isEmpty()) "" else Apps.label(this, Prefs.carplayApp)
+        mapPanel?.headingUp = Prefs.mapHeadingUp
         h.post(ticker)
     }
 
     override fun onPause() {
-        mapPanel.onPause()
+        mapPanel?.onPause()
         CarHub.remove(carListener)
         MediaHub.remove(mediaListener)
         h.removeCallbacks(ticker)
@@ -254,7 +324,7 @@ class MainActivity : Activity() {
             art.setImageBitmap(n.art); art.setPadding(0, 0, 0, 0)
         } else {
             art.setImageResource(R.drawable.ic_music)
-            val p = (14 * resources.displayMetrics.density).toInt()
+            val p = art.layoutParams.width * 2 / 9 // ícone a meio da capa, em qualquer tamanho
             art.setPadding(p, p, p, p)
         }
         play.setImageResource(if (n.playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -270,11 +340,11 @@ class MainActivity : Activity() {
             progress.isEnabled = MediaHub.canSeek()
             progress.max = d.toInt()
             progress.progress = p.coerceAtMost(d).toInt()
-            pos.text = fmt(p)
-            dur.text = fmt(d)
+            pos?.text = fmt(p)
+            dur?.text = fmt(d)
         } else {
             progress.visibility = View.INVISIBLE
-            pos.text = ""; dur.text = ""
+            pos?.text = ""; dur?.text = ""
         }
     }
 

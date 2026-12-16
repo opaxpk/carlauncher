@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sideCol"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/clock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/ink"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/date"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/mute"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/phone"
+        style="@style/Tile">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_phone" />
+
+        <TextView
+            style="@style/TileText"
+            android:text="Telefone" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bt"
+        style="@style/Tile">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_headphones" />
+
+        <TextView
+            style="@style/TileText"
+            android:text="Música BT" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/carplay"
+        style="@style/Tile"
+        android:visibility="gone">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_cast" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TileText"
+                android:text="CarPlay" />
+
+            <TextView
+                android:id="@+id/carplaySub"
+                style="@style/TileText"
+                android:textColor="@color/mute"
+                android:textSize="12sp"
+                android:textStyle="normal" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/apps"
+        style="@style/Tile">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_apps" />
+
+        <TextView
+            style="@style/TileText"
+            android:text="Apps" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/settings"
+        style="@style/Tile">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_settings" />
+
+        <TextView
+            style="@style/TileText"
+            android:text="Definições" />
+    </LinearLayout>
+
+</LinearLayout>
