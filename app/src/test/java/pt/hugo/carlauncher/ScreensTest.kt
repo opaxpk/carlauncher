@@ -122,14 +122,14 @@ class ScreensTest {
     @Test fun mainLive() {
         grant(); Prefs.source = "broadcast"; Prefs.put("map_full", false)
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        CarHub.post(realData); idle()
+        CarHub.start(a); idle(100); CarHub.post(realData); idle()
         snap(a, "10-inicio-portas-abertas")
     }
 
     @Test fun mainFullLive() {
         grant(); Prefs.source = "broadcast"; Prefs.put("map_full", true)
         val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        CarHub.post(realData); idle()
+        CarHub.start(a); idle(100); CarHub.post(realData); idle()
         snap(a, "11-mapa-ecra-inteiro-real")
         Prefs.put("map_full", false)
     }
