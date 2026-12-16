@@ -78,6 +78,15 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/carStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/odo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

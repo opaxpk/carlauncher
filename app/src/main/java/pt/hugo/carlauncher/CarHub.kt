@@ -22,6 +22,8 @@ object CarHub {
     var sourceLabel = ""; private set
     /** Últimos extras recebidos pela fonte broadcast, para ajudar a descobrir as chaves. */
     var lastRaw = ""; private set
+    /** Todos os campos que o rádio envia (só com a fonte MCU), para o Diagnóstico. */
+    @Volatile var fields = ""
 
     private val listeners = CopyOnWriteArraySet<(CarData) -> Unit>()
     private val main = Handler(Looper.getMainLooper())

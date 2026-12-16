@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private var date: TextView? = null
     private var carplaySub: TextView? = null
     private var gear: TextView? = null
+    private var carStatus: TextView? = null
     private var sigLeft: ImageView? = null
     private var sigRight: ImageView? = null
     private var bigSpeed: TextView? = null
@@ -71,9 +72,9 @@ class MainActivity : Activity() {
             if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else null,
             if (d.fuelL >= 0) "${d.fuelL} L" else null,
             if (gear == null) d.gear.ifEmpty { null } else null,
-            if (d.handbrake) "Travão de mão" else null,
         ).joinToString(" · ")
         gear?.text = d.gear
+        carStatus?.let { renderStatus(it, d) }
         signal(sigLeft, d.left); signal(sigRight, d.right)
         signal(mapLeft, d.left); signal(mapRight, d.right)
         bigSpeed?.text = d.speed.toString()
@@ -88,6 +89,25 @@ class MainActivity : Activity() {
             if (bigSpeed != null) { it.text = if (d.live) "" else "DEMO · dados inventados"; Ui.hide(it, d.live) }
             else { it.text = if (d.live) CarHub.sourceLabel else ""; Ui.hide(it, !d.live) }
         }
+    }
+
+    /** Travões, faróis e cinto numa linha; desaparece quando não há nada a dizer. */
+    private fun renderStatus(v: TextView, d: CarData) {
+        val parts = listOfNotNull(
+            if (d.belt == false) "Cinto por apertar" to R.color.warn else null,
+            if (d.handbrake) "Travão de mão" to R.color.warn else null,
+            if (d.brake) "Travão" to R.color.mute else null,
+            if (d.highBeam) "Máximos" to R.color.acc else if (d.lowBeam) "Médios" to R.color.ok else null,
+        )
+        val sb = android.text.SpannableStringBuilder()
+        parts.forEachIndexed { i, (t, c) ->
+            if (i > 0) sb.append("  ·  ")
+            val s = sb.length
+            sb.append(t)
+            sb.setSpan(android.text.style.ForegroundColorSpan(getColor(c)), s, sb.length, 0)
+        }
+        v.text = sb
+        Ui.hide(v, parts.isEmpty())
     }
 
     private fun signal(v: ImageView?, on: Boolean) = v?.setColorFilter(getColor(if (on) R.color.ok else R.color.off))
@@ -128,6 +148,7 @@ class MainActivity : Activity() {
         date = findViewById(R.id.date)
         carplaySub = findViewById(R.id.carplaySub)
         gear = findViewById(R.id.gear)
+        carStatus = findViewById(R.id.carStatus)
         sigLeft = findViewById(R.id.sigLeft)
         sigRight = findViewById(R.id.sigRight)
         bigSpeed = findViewById(R.id.bigSpeed)

@@ -25,6 +25,7 @@ class SettingsActivity : Activity() {
     private lateinit var status: LinearLayout
     private var statusKey = ""
     private lateinit var raw: TextView
+    private lateinit var fieldsView: TextView
     private val h = Handler(Looper.getMainLooper())
     private val fields = mutableMapOf<String, EditText>()
 
@@ -180,6 +181,12 @@ class SettingsActivity : Activity() {
         note("Ferramentas usadas para descobrir os dados do carro. Não são precisas no dia a dia.")
         button("Investigar CAN") { startActivity(Intent(this, ProbeActivity::class.java)) }
         box.addView(TextView(this).apply {
+            text = "Todos os campos do rádio (ao vivo)"; textSize = Ui.M; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(getColor(R.color.ink)); setPadding(0, dp(16), 0, dp(2))
+        })
+        note("Liga e desliga os faróis, o travão de mão e o cinto e tira fotos a esta lista: os valores que mudam dizem-nos o que o rádio sabe.")
+        fieldsView = note("")
+        box.addView(TextView(this).apply {
             text = "Diagnóstico"; textSize = Ui.M; typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(getColor(R.color.ink)); setPadding(0, dp(16), 0, dp(2))
         })
@@ -227,6 +234,8 @@ class SettingsActivity : Activity() {
         }
         val r = CarHub.lastRaw.ifEmpty { "Nada recebido ainda." }
         if (raw.text.toString() != r) raw.text = r
+        val f = CarHub.fields.ifEmpty { "Só aparece com a fonte \"Dados reais do carro (MCU do rádio)\"." }
+        if (fieldsView.text.toString() != f) fieldsView.text = f
     }
 
     private fun diagnostics(): String {
