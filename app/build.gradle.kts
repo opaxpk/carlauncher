@@ -59,3 +59,11 @@ dependencies {
     // Mapa OpenStreetMap dentro do launcher (sem chave de API).
     implementation("org.osmdroid:osmdroid-android:6.1.20")
 }
+
+android.testOptions.unitTests.isIncludeAndroidResources = true
+
+dependencies {
+    // Só para tirar capturas dos ecrãs no GitHub (Robolectric com gráficos nativos).
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
+}
