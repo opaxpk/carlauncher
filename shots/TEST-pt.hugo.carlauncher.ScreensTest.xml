@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="pt.hugo.carlauncher.ScreensTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-16T09:38:19.008Z" hostname="runnervm5g69j" time="7.79">
+<testsuite name="pt.hugo.carlauncher.ScreensTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-16T09:54:25.256Z" hostname="runnervm5g69j" time="9.454">
   <properties/>
-  <testcase name="mainFull" classname="pt.hugo.carlauncher.ScreensTest" time="5.564"/>
-  <testcase name="apps" classname="pt.hugo.carlauncher.ScreensTest" time="0.358"/>
-  <testcase name="main" classname="pt.hugo.carlauncher.ScreensTest" time="0.42"/>
-  <testcase name="phone" classname="pt.hugo.carlauncher.ScreensTest" time="0.447"/>
-  <testcase name="probe" classname="pt.hugo.carlauncher.ScreensTest" time="0.198"/>
-  <testcase name="settings" classname="pt.hugo.carlauncher.ScreensTest" time="0.801"/>
+  <testcase name="mainFullLive" classname="pt.hugo.carlauncher.ScreensTest" time="5.613"/>
+  <testcase name="mainFull" classname="pt.hugo.carlauncher.ScreensTest" time="0.92"/>
+  <testcase name="mainLive" classname="pt.hugo.carlauncher.ScreensTest" time="0.833"/>
+  <testcase name="apps" classname="pt.hugo.carlauncher.ScreensTest" time="0.344"/>
+  <testcase name="main" classname="pt.hugo.carlauncher.ScreensTest" time="0.305"/>
+  <testcase name="phone" classname="pt.hugo.carlauncher.ScreensTest" time="0.465"/>
+  <testcase name="probe" classname="pt.hugo.carlauncher.ScreensTest" time="0.245"/>
+  <testcase name="settings" classname="pt.hugo.carlauncher.ScreensTest" time="0.729"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
 ]]></system-err>
