@@ -71,7 +71,7 @@ class MainActivity : Activity() {
         odo?.text = listOfNotNull(
             if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else null,
             if (d.fuelL >= 0) "${d.fuelL} L" else null,
-            d.outTemp?.let { "$it °C lá fora" },
+            d.outTemp?.let { "%.1f °C lá fora".format(pt, it) },
             if (gear == null) d.gear.ifEmpty { null } else null,
         ).joinToString(" · ")
         gear?.text = d.gear

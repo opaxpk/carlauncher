@@ -163,7 +163,7 @@ class PhoneActivity : Activity() {
         adapter = a
         divider = null
         dividerHeight = dp(6)
-        setOnItemClickListener { _, _, pos, _ -> call(a.items[pos].number) }
+        setOnItemClickListener { _, _, pos, _ -> call(a.items[pos].number, a.items[pos].name) }
     }
 
     private fun showKeypad() {
@@ -224,14 +224,21 @@ class PhoneActivity : Activity() {
         try { startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) {}
     }
 
-    private fun call(number: String) {
-        val uri = Uri.fromParts("tel", number, null)
-        val granted = checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-        try {
-            startActivity(Intent(if (granted) Intent.ACTION_CALL else Intent.ACTION_DIAL, uri))
-        } catch (e: Exception) {
-            try { startActivity(Intent(Intent.ACTION_DIAL, uri)) } catch (_: Exception) {
-                android.widget.Toast.makeText(this, "O rádio não deixou ligar: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+    /**
+     * Liga pelo mãos-livres Bluetooth do rádio. Se não der, tenta uma app de telefone do Android
+     * (que este rádio não tem: era daí que vinha o erro "No Activity found").
+     */
+    private fun call(number: String, name: String = "") {
+        BtPhone.dial(this, number) { err ->
+            runOnUiThread {
+                if (err == null) {
+                    startActivity(Intent(this, CallActivity::class.java).putExtra("number", number).putExtra("name", name))
+                    return@runOnUiThread
+                }
+                val uri = Uri.fromParts("tel", number, null)
+                try { startActivity(Intent(Intent.ACTION_DIAL, uri)) } catch (_: Exception) {
+                    android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -322,7 +329,7 @@ class PhoneActivity : Activity() {
             val texts = row.getChildAt(0) as LinearLayout
             (texts.getChildAt(0) as TextView).text = e.name.ifBlank { e.number }
             (texts.getChildAt(1) as TextView).text = listOf(e.number, e.extra).filter { it.isNotBlank() }.joinToString(" · ")
-            row.getChildAt(2).setOnClickListener { call(e.number) }
+            row.getChildAt(2).setOnClickListener { call(e.number, e.name) }
             val st = row.getChildAt(1) as TextView
             fun paint() {
                 val fav = Favorites.has(e)

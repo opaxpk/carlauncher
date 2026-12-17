@@ -111,6 +111,11 @@ class SettingsActivity : Activity() {
         status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         box.addView(status)
 
+        heading("Atualizações", colLeft)
+        val upd = note("Versão instalada: " + Updater.current(this) + ". Procura e instala versões novas sem precisares do link.")
+        button("Procurar atualização") { checkUpdate(upd) }
+        button("Autorizar o Carlauncher a instalar atualizações") { Updater.askPermission(this) }
+
         heading("Launcher", colLeft)
         note("Para o rádio abrir sempre este ecrã ao ligar, escolhe o Carlauncher como ecrã principal.")
         button("Escolher launcher predefinido") { SysScreens.openHomeChooser(this) }
@@ -193,6 +198,34 @@ class SettingsActivity : Activity() {
         note("Apps do rádio que parecem tratar do CAN, Bluetooth ou CarPlay, com as peças que expõem.")
         note(diagnostics())
         note("Carlauncher " + packageManager.getPackageInfo(packageName, 0).versionName)
+    }
+
+    private fun checkUpdate(info: TextView) {
+        info.text = "A procurar…"
+        Thread {
+            val latest = Updater.latest()
+            val cur = Updater.current(this)
+            runOnUiThread {
+                when {
+                    latest == null -> info.text = "Não deu para ver a última versão. O rádio tem internet?"
+                    latest.version <= cur -> info.text = "Já tens a versão mais recente ($cur)."
+                    !Updater.canInstall(this) -> {
+                        info.text = "Há a versão ${latest.version}. Primeiro autoriza o Carlauncher a instalar apps (abre já), depois carrega outra vez em Procurar atualização."
+                        Updater.askPermission(this)
+                    }
+                    else -> {
+                        info.text = "A descarregar a versão ${latest.version}…"
+                        Thread {
+                            val f = Updater.download(this) { pc -> runOnUiThread { info.text = "A descarregar a versão ${latest.version}… $pc %" } }
+                            runOnUiThread {
+                                if (f == null) info.text = "A descarga falhou. Tenta outra vez."
+                                else { info.text = "Descarregada. Carrega em Instalar no ecrã do Android."; Updater.install(this) }
+                            }
+                        }.start()
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun pick(target: String) =
