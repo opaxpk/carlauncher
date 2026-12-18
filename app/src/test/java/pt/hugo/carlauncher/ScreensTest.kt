@@ -145,4 +145,17 @@ class ScreensTest {
     @Test fun temaMusica() = themeShot("musica", "12-tema-musica")
     @Test fun temaInstrumentos() = themeShot("instrumentos", "13-tema-instrumentos")
     @Test fun temaMinimo() = themeShot("minimo", "14-tema-minimo")
+
+    @Test fun vozOuvir() {
+        grant()
+        val a = Robolectric.buildActivity(VoicePanelActivity::class.java).setup().get()
+        snap(a, "15-voz-a-ouvir")
+    }
+
+    @Test fun vozLigar() {
+        grant()
+        val a = Robolectric.buildActivity(VoicePanelActivity::class.java).setup().get()
+        Hey.ui?.invoke(Hey.Event.Heard("liga ao nove um dois tres quatro cinco seis sete oito"))
+        idle(500); draw(a.window.decorView, "16-voz-a-ligar")
+    }
 }
