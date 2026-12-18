@@ -306,7 +306,8 @@ class SettingsActivity : Activity() {
             else -> Hey.status +
                 "\nMicrofone: " + "█".repeat(Hey.level).ifEmpty { "(silêncio)" } + "  · blocos de som: ${Hey.frames}" +
                 "\nA ouvir agora: \"${Hey.live}\"" +
-                (if (Hey.lastHeard.isNotEmpty()) "\nÚltima frase completa: \"${Hey.lastHeard}\"" else "")
+                (if (Hey.lastHeard.isNotEmpty()) "\nÚltima frase completa: \"${Hey.lastHeard}\"" else "") +
+                "\nÚltimo botão recebido no ecrã inicial: " + Hey.lastKey.ifEmpty { "nenhum" }
         }
         msgStatus?.text = "Mensagens: " + BtMessages.status
         val chips = listOf(

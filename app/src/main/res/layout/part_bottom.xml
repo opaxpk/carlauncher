@@ -42,7 +42,7 @@
             style="@style/TileText"
             android:layout_marginStart="0dp"
             android:layout_marginTop="4dp"
-            android:text="Siri"
+            android:text="Voz"
             android:textSize="14sp" />
     </LinearLayout>
     <LinearLayout

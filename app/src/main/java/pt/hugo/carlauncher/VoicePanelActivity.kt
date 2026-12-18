@@ -67,7 +67,23 @@ class VoicePanelActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)).apply { gravity = Gravity.END; topMargin = dp(8) })
         root.addView(card, FrameLayout.LayoutParams(dp(820), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         setContentView(root)
+        start(intent)
+    }
+
+    /** Aberto à mão (botão): começa logo a ouvir, sem precisar de "Oi Mercedes". */
+    private fun start(i: Intent?) {
         listening()
+        if (i?.getBooleanExtra("manual", false) != true) return
+        if (!Hey.running) {
+            title.text = "O \"Oi Mercedes\" está desligado"
+            sub.text = "Liga-o em Definições › Telefone, mensagens e voz. Manter premido o botão abre a Siri."
+            chips.removeAllViews(); label.text = ""
+            h.postDelayed(close, 6000)
+            return
+        }
+        sub.text = "Fala agora"
+        Hey.listenNow()
+        Speaker.say(this, "Sim?")
     }
 
     private fun listening() {
@@ -180,7 +196,7 @@ class VoicePanelActivity : Activity() {
         finish()
     }
 
-    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); listening() }
+    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); start(intent) }
     override fun onStart() { super.onStart(); Hey.ui = listener }
     override fun onDestroy() {
         if (Hey.ui === listener) Hey.ui = null

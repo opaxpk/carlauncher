@@ -45,7 +45,8 @@ object Hey {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var mode = Mode.WAKE
     @Volatile private var modeUntil = 0L
-    @Volatile private var running = false
+    @Volatile var running = false
+        private set
     @Volatile private var pausedUntil = 0L
     private var worker: Thread? = null
 
@@ -60,6 +61,8 @@ object Hey {
     @Volatile var downloadError = ""
     /** O que está a ouvir agora e o volume do microfone (0 a 20), para as Definições. */
     @Volatile var live = ""
+    /** Último botão físico que chegou ao Carlauncher (para descobrir o botão de voz do volante). */
+    @Volatile var lastKey = ""
     @Volatile var level = 0
     @Volatile var frames = 0L
 

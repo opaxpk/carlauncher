@@ -39,12 +39,29 @@
         style="@style/Tile">
 
         <ImageView
-            style="@style/TileIcon"
-            android:src="@drawable/ic_mic" />
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/circle_acc"
+            android:padding="8dp"
+            android:src="@drawable/ic_mic"
+            android:tint="@color/onAcc" />
 
-        <TextView
-            style="@style/TileText"
-            android:text="Siri" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/TileText"
+                android:text="Oi Mercedes" />
+
+            <TextView
+                style="@style/TileText"
+                android:text="Manter premido: Siri"
+                android:textColor="@color/mute"
+                android:textSize="12sp"
+                android:textStyle="normal" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
