@@ -16,6 +16,8 @@ android {
         targetSdk = 29
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        // O rádio é ARM: deixar de fora as bibliotecas x86 do reconhecimento de voz poupa uns 20 MB.
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
     signingConfigs {
@@ -58,4 +60,9 @@ dependencies {
 dependencies {
     // Mapa OpenStreetMap dentro do launcher (sem chave de API).
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+}
+
+dependencies {
+    // "Oi Mercedes": reconhecimento de voz em português sem internet.
+    implementation("com.alphacephei:vosk-android:0.3.75")
 }

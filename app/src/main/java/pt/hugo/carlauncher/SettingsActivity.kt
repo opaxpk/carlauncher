@@ -29,6 +29,8 @@ class SettingsActivity : Activity() {
     private val h = Handler(Looper.getMainLooper())
     private val fields = mutableMapOf<String, EditText>()
     private var msgStatus: TextView? = null
+    private var heyNote: TextView? = null
+    private var downloading = false
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -139,7 +141,15 @@ class SettingsActivity : Activity() {
         button("Escolher a app de mapas") { pick("map") }
 
         heading("CarPlay (experimental)", colLeft)
+        button("Abrir o CarPlay") { if (Prefs.carplayApp.isEmpty()) pick("carplay") else Apps.open(this, Prefs.carplayApp) }
         button("Escolher a app de CarPlay") { pick("carplay") }
+        box.addView(Switch(this).apply {
+            text = "Mostrar o atalho do CarPlay no ecrã inicial"
+            textSize = Ui.M; setTextColor(getColor(R.color.ink))
+            isChecked = Prefs.carplayHome
+            minHeight = dp(48)
+            setOnCheckedChangeListener { _, on -> Prefs.carplayHome = on }
+        })
         box.addView(Switch(this).apply {
             text = "Mostrar a barra do carro por cima de outras apps"
             textSize = Ui.M; setTextColor(getColor(R.color.ink))
@@ -161,12 +171,23 @@ class SettingsActivity : Activity() {
         msgStatus = note("")
         note("Para as mensagens chegarem: no iPhone, Definições › Bluetooth › (i) do rádio › ligar \"Mostrar notificações\".")
         button("Abrir a Siri") { Voice.siri(this) }
+        box.addView(TextView(this).apply {
+            text = "Oi Mercedes"; textSize = Ui.M; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(getColor(R.color.ink)); setPadding(0, dp(16), 0, dp(2))
+        })
+        val wakeNote = note("")
+        heyNote = wakeNote
+        toggle("Ouvir sempre \"Oi Mercedes\" (funciona sem internet)", Prefs.wakeWord) { on ->
+            Prefs.wakeWord = on
+            if (on) enableWake(wakeNote) else VoiceService.sync(this)
+        }
+        note("Depois de \"Oi Mercedes\" podes dizer: \"Liga à Mãe\", \"Manda mensagem ao João a dizer estou a chegar\", \"Lê as mensagens\", \"Próxima música\", \"Pausa\", \"Abre o mapa\", \"Tema Mínimo\" ou \"Siri\".")
         val mic = note("Teste para o \"Oi Mercedes\": carrega e fala durante 3 segundos.")
         button("Testar microfone") {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 7)
                 mic.text = "Autoriza o microfone e carrega outra vez."
-            } else Thread { MicTest.run { r -> runOnUiThread { mic.text = r } } }.start()
+            } else Thread { Hey.pause(5000); Thread.sleep(700); MicTest.run { r -> runOnUiThread { mic.text = r } } }.start()
         }
 
         heading("Dados do carro", colRight)
@@ -260,6 +281,11 @@ class SettingsActivity : Activity() {
     override fun onPause() { h.removeCallbacks(tick); super.onPause() }
 
     private fun refresh() {
+        if (!downloading) heyNote?.text = when {
+            !Prefs.wakeWord -> "Desligado."
+            !Hey.hasModel(this) -> "Falta descarregar a voz portuguesa (cerca de 30 MB). Liga o hotspot do iPhone e volta a ligar o interruptor."
+            else -> Hey.status + (if (Hey.lastHeard.isNotEmpty()) "\nÚltima coisa que ouvi: \"${Hey.lastHeard}\"" else "")
+        }
         msgStatus?.text = "Mensagens: " + BtMessages.status
         val chips = listOf(
             "Acesso às notificações" to MediaHub.accessGranted(this),
@@ -291,6 +317,29 @@ class SettingsActivity : Activity() {
         if (raw.text.toString() != r) raw.text = r
         val f = CarHub.fields.ifEmpty { "Só aparece com a fonte \"Dados reais do carro (MCU do rádio)\"." }
         if (fieldsView.text.toString() != f) fieldsView.text = f
+    }
+
+    /** Pede o microfone, descarrega a voz se faltar e liga o serviço. */
+    private fun enableWake(info: TextView) {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 8)
+            return
+        }
+        if (!Hey.hasModel(this)) {
+            if (downloading) return
+            downloading = true
+            info.text = "A descarregar a voz portuguesa…"
+            Hey.download(this, { info.text = it }) { err ->
+                downloading = false
+                if (err != null) info.text = err else { info.text = "Voz pronta."; VoiceService.sync(this) }
+            }
+            return
+        }
+        VoiceService.sync(this)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == 8 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) heyNote?.let { enableWake(it) }
     }
 
     private fun diagnostics(): String {

@@ -11,8 +11,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
-import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -31,8 +29,6 @@ object BtMessages {
     @Volatile private var proxy: BluetoothProfile? = null
     private val listeners = CopyOnWriteArraySet<(Msg) -> Unit>()
     private val main = Handler(Looper.getMainLooper())
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
 
     /** Últimas mensagens recebidas, a mais recente primeiro (só enquanto o rádio estiver ligado). */
     val recent = ArrayDeque<Msg>()
@@ -82,16 +78,5 @@ object BtMessages {
     }
 
     /** Lê a mensagem em voz alta com a voz portuguesa do rádio (se houver uma instalada). */
-    fun speak(ctx: Context, m: Msg) {
-        val say = "Mensagem de ${m.name}. ${m.text}"
-        val t = tts
-        if (t != null && ttsReady) { t.speak(say, TextToSpeech.QUEUE_FLUSH, null, "msg"); return }
-        tts = TextToSpeech(ctx.applicationContext) { st ->
-            ttsReady = st == TextToSpeech.SUCCESS
-            if (ttsReady) {
-                tts?.language = Locale("pt", "PT")
-                tts?.speak(say, TextToSpeech.QUEUE_FLUSH, null, "msg")
-            }
-        }
-    }
+    fun speak(ctx: Context, m: Msg) = Speaker.say(ctx, "Mensagem de ${m.name}. ${m.text}")
 }

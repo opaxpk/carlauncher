@@ -18,6 +18,7 @@ class VoiceActivity : Activity() {
 
 object Voice {
     fun siri(a: Activity) {
+        Hey.pause(30_000) // a Siri usa o microfone do carro pelo Bluetooth
         BtPhone.voiceAssistant(a) { err ->
             a.runOnUiThread { Toast.makeText(a.applicationContext, err ?: "Siri a ouvir…", Toast.LENGTH_SHORT).show() }
         }

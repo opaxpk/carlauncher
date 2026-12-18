@@ -20,6 +20,7 @@ class App : Application() {
         MediaHub.start(this)
         BtMessages.start(this)
         BtPhone.warmUp(this)
+        VoiceService.sync(this)
         // Chamadas a entrar: o ecrã do Carlauncher só aparece se estiver ligado nas Definições
         // (por defeito fica o ecrã de chamadas do próprio rádio).
         registerReceiver(object : android.content.BroadcastReceiver() {
