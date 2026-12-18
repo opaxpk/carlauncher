@@ -181,6 +181,7 @@ class SettingsActivity : Activity() {
             Prefs.wakeWord = on
             if (on) enableWake(wakeNote) else VoiceService.sync(this)
         }
+        button("Descarregar a voz outra vez") { Prefs.wakeWord = true; enableWake(wakeNote) }
         note("Depois de \"Oi Mercedes\" podes dizer: \"Liga à Mãe\", \"Manda mensagem ao João a dizer estou a chegar\", \"Lê as mensagens\", \"Próxima música\", \"Pausa\", \"Abre o mapa\", \"Tema Mínimo\" ou \"Siri\".")
         val mic = note("Teste para o \"Oi Mercedes\": carrega e fala durante 3 segundos.")
         button("Testar microfone") {
@@ -283,6 +284,7 @@ class SettingsActivity : Activity() {
     private fun refresh() {
         if (!downloading) heyNote?.text = when {
             !Prefs.wakeWord -> "Desligado."
+            !Hey.hasModel(this) && Hey.downloadError.isNotEmpty() -> Hey.downloadError
             !Hey.hasModel(this) -> "Falta descarregar a voz portuguesa (cerca de 30 MB). Liga o hotspot do iPhone e volta a ligar o interruptor."
             else -> Hey.status +
                 "\nMicrofone: " + "█".repeat(Hey.level).ifEmpty { "(silêncio)" } + "  · blocos de som: ${Hey.frames}" +

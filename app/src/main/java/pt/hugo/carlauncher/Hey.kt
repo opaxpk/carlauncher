@@ -24,7 +24,12 @@ import kotlin.concurrent.thread
  * e, quando ouve a frase, passa o pedido seguinte ao painel de voz.
  */
 object Hey {
-    private const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip"
+    // Primeiro do GitHub (o mesmo sítio do APK); se falhar, do site do Vosk.
+    private val MODEL_URLS = listOf(
+        "https://github.com/opaxpk/carlauncher/releases/download/latest/vosk-pt.zip",
+        "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip",
+    )
+    private val MODEL_PARTS = setOf("am", "conf", "graph", "ivector", "rescore", "rnnlm", "README", "mfcc.conf")
     private const val RATE = 16000
 
     sealed class Event {
@@ -51,6 +56,8 @@ object Hey {
     @Volatile var status = "Desligado."
     /** Última frase ouvida (ajuda a perceber como o rádio ouve "Oi Mercedes"). */
     @Volatile var lastHeard = ""
+    /** Último erro ao descarregar a voz (fica visível nas Definições). */
+    @Volatile var downloadError = ""
     /** O que está a ouvir agora e o volume do microfone (0 a 20), para as Definições. */
     @Volatile var live = ""
     @Volatile var level = 0
@@ -61,10 +68,21 @@ object Hey {
 
     /** Descarrega e descomprime o modelo de português (cerca de 30 MB), uma só vez. */
     fun download(ctx: Context, progress: (String) -> Unit, done: (String?) -> Unit) = thread(name = "vosk-download") {
+        val errors = ArrayList<String>()
+        for (u in MODEL_URLS) {
+            val err = fetch(ctx, u, progress)
+            if (err == null) { downloadError = ""; main.post { done(null) }; return@thread }
+            errors.add(err)
+        }
+        downloadError = "Não deu para descarregar a voz: " + errors.joinToString("; ") + ". Liga o hotspot do iPhone e tenta outra vez."
+        main.post { done(downloadError) }
+    }
+
+    private fun fetch(ctx: Context, from: String, progress: (String) -> Unit): String? {
         val tmp = File(ctx.filesDir, "vosk-tmp")
         try {
             tmp.deleteRecursively(); tmp.mkdirs()
-            var url = URL(MODEL_URL)
+            var url = URL(from)
             var conn: HttpURLConnection
             var hops = 0
             while (true) {
@@ -93,8 +111,10 @@ object Hey {
             ZipInputStream(counting.buffered()).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
-                    // Tira a pasta de cima do zip (vosk-model-small-pt-0.3/...).
-                    val rel = e.name.substringAfter('/', "")
+                    // Tira a pasta de cima do zip (vosk-model-small-pt-0.3/...), se houver.
+                    val name = e.name.trimStart('/')
+                    val first = name.substringBefore('/')
+                    val rel = if (first in MODEL_PARTS || !name.contains('/')) name else name.substringAfter('/')
                     if (rel.isEmpty() || rel.contains("..")) continue
                     val out = File(tmp, rel)
                     if (e.isDirectory) { out.mkdirs(); continue }
@@ -102,13 +122,15 @@ object Hey {
                     out.outputStream().use { zip.copyTo(it) }
                 }
             }
+            if (!File(tmp, "am").isDirectory && !File(tmp, "conf").isDirectory)
+                throw Exception("o ficheiro descarregado não tem o modelo (${tmp.list()?.joinToString() ?: "vazio"})")
             val dir = modelDir(ctx)
             dir.deleteRecursively()
             if (!tmp.renameTo(dir)) throw Exception("não deu para guardar o modelo")
-            main.post { done(null) }
+            return null
         } catch (t: Throwable) {
             tmp.deleteRecursively()
-            main.post { done("Não deu para descarregar a voz: ${t.message}. Liga o hotspot do iPhone e tenta outra vez.") }
+            return "${URL(from).host}: ${t.message}"
         }
     }
 

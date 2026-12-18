@@ -27,6 +27,17 @@ jobs:
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk carlauncher.apk
 
+      - name: Voz portuguesa para o "Oi Mercedes"
+        run: |
+          curl -sSL -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+          unzip -q model.zip -d model
+          ls -R model | head -40
+          # Junta tudo sem a pasta de cima, para o rádio descarregar do GitHub como o APK.
+          top=$(find model -mindepth 1 -maxdepth 1 -type d | head -1)
+          if [ -d "$top/am" ] || [ -d "$top/conf" ]; then src="$top"; else src=model; fi
+          (cd "$src" && zip -q -r "$GITHUB_WORKSPACE/vosk-pt.zip" .)
+          ls -la vosk-pt.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: carlauncher
@@ -37,6 +48,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest carlauncher.apk \
+          gh release create latest carlauncher.apk vosk-pt.zip \
             --title "Carlauncher (versão ${{ github.run_number }})" \
             --notes "Última versão compilada a partir de ${GITHUB_SHA::7}. Descarrega carlauncher.apk e instala no rádio."
