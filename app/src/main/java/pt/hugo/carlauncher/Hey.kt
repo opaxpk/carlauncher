@@ -29,7 +29,7 @@ object Hey {
         "https://github.com/opaxpk/carlauncher/releases/download/latest/vosk-pt.zip",
         "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip",
     )
-    private val MODEL_PARTS = setOf("am", "conf", "graph", "ivector", "rescore", "rnnlm", "README", "mfcc.conf")
+    private val MODEL_PARTS = setOf("am", "conf", "graph", "ivector", "rescore", "rnnlm")
     private const val RATE = 16000
 
     sealed class Event {
@@ -64,7 +64,9 @@ object Hey {
     @Volatile var frames = 0L
 
     fun modelDir(ctx: Context) = File(ctx.filesDir, "vosk-pt")
-    fun hasModel(ctx: Context) = File(modelDir(ctx), "am").isDirectory || File(modelDir(ctx), "conf").isDirectory
+    /** O modelo pequeno de português usa o formato antigo (final.mdl na raiz); os novos têm am/final.mdl. */
+    private fun isModel(dir: File) = File(dir, "final.mdl").isFile || File(dir, "am/final.mdl").isFile
+    fun hasModel(ctx: Context) = isModel(modelDir(ctx))
 
     /** Descarrega e descomprime o modelo de português (cerca de 30 MB), uma só vez. */
     fun download(ctx: Context, progress: (String) -> Unit, done: (String?) -> Unit) = thread(name = "vosk-download") {
@@ -122,7 +124,7 @@ object Hey {
                     out.outputStream().use { zip.copyTo(it) }
                 }
             }
-            if (!File(tmp, "am").isDirectory && !File(tmp, "conf").isDirectory)
+            if (!isModel(tmp))
                 throw Exception("o ficheiro descarregado não tem o modelo (${tmp.list()?.joinToString() ?: "vazio"})")
             val dir = modelDir(ctx)
             dir.deleteRecursively()
