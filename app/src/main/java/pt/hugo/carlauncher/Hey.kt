@@ -24,7 +24,12 @@ import kotlin.concurrent.thread
  * e, quando ouve a frase, passa o pedido seguinte ao painel de voz.
  */
 object Hey {
-    private const val MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip"
+    // Primeiro do GitHub (o mesmo sítio do APK); se falhar, do site do Vosk.
+    private val MODEL_URLS = listOf(
+        "https://github.com/opaxpk/carlauncher/releases/download/latest/vosk-pt.zip",
+        "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip",
+    )
+    private val MODEL_PARTS = setOf("am", "conf", "graph", "ivector", "rescore", "rnnlm")
     private const val RATE = 16000
 
     sealed class Event {
@@ -40,7 +45,8 @@ object Hey {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var mode = Mode.WAKE
     @Volatile private var modeUntil = 0L
-    @Volatile private var running = false
+    @Volatile var running = false
+        private set
     @Volatile private var pausedUntil = 0L
     private var worker: Thread? = null
 
@@ -51,16 +57,37 @@ object Hey {
     @Volatile var status = "Desligado."
     /** Última frase ouvida (ajuda a perceber como o rádio ouve "Oi Mercedes"). */
     @Volatile var lastHeard = ""
+    /** Último erro ao descarregar a voz (fica visível nas Definições). */
+    @Volatile var downloadError = ""
+    /** O que está a ouvir agora e o volume do microfone (0 a 20), para as Definições. */
+    @Volatile var live = ""
+    /** Último botão físico que chegou ao Carlauncher (para descobrir o botão de voz do volante). */
+    @Volatile var lastKey = ""
+    @Volatile var level = 0
+    @Volatile var frames = 0L
 
     fun modelDir(ctx: Context) = File(ctx.filesDir, "vosk-pt")
-    fun hasModel(ctx: Context) = File(modelDir(ctx), "am").isDirectory || File(modelDir(ctx), "conf").isDirectory
+    /** O modelo pequeno de português usa o formato antigo (final.mdl na raiz); os novos têm am/final.mdl. */
+    private fun isModel(dir: File) = File(dir, "final.mdl").isFile || File(dir, "am/final.mdl").isFile
+    fun hasModel(ctx: Context) = isModel(modelDir(ctx))
 
     /** Descarrega e descomprime o modelo de português (cerca de 30 MB), uma só vez. */
     fun download(ctx: Context, progress: (String) -> Unit, done: (String?) -> Unit) = thread(name = "vosk-download") {
+        val errors = ArrayList<String>()
+        for (u in MODEL_URLS) {
+            val err = fetch(ctx, u, progress)
+            if (err == null) { downloadError = ""; main.post { done(null) }; return@thread }
+            errors.add(err)
+        }
+        downloadError = "Não deu para descarregar a voz: " + errors.joinToString("; ") + ". Liga o hotspot do iPhone e tenta outra vez."
+        main.post { done(downloadError) }
+    }
+
+    private fun fetch(ctx: Context, from: String, progress: (String) -> Unit): String? {
         val tmp = File(ctx.filesDir, "vosk-tmp")
         try {
             tmp.deleteRecursively(); tmp.mkdirs()
-            var url = URL(MODEL_URL)
+            var url = URL(from)
             var conn: HttpURLConnection
             var hops = 0
             while (true) {
@@ -89,8 +116,10 @@ object Hey {
             ZipInputStream(counting.buffered()).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
-                    // Tira a pasta de cima do zip (vosk-model-small-pt-0.3/...).
-                    val rel = e.name.substringAfter('/', "")
+                    // Tira a pasta de cima do zip (vosk-model-small-pt-0.3/...), se houver.
+                    val name = e.name.trimStart('/')
+                    val first = name.substringBefore('/')
+                    val rel = if (first in MODEL_PARTS || !name.contains('/')) name else name.substringAfter('/')
                     if (rel.isEmpty() || rel.contains("..")) continue
                     val out = File(tmp, rel)
                     if (e.isDirectory) { out.mkdirs(); continue }
@@ -98,13 +127,15 @@ object Hey {
                     out.outputStream().use { zip.copyTo(it) }
                 }
             }
+            if (!isModel(tmp))
+                throw Exception("o ficheiro descarregado não tem o modelo (${tmp.list()?.joinToString() ?: "vazio"})")
             val dir = modelDir(ctx)
             dir.deleteRecursively()
             if (!tmp.renameTo(dir)) throw Exception("não deu para guardar o modelo")
-            main.post { done(null) }
+            return null
         } catch (t: Throwable) {
             tmp.deleteRecursively()
-            main.post { done("Não deu para descarregar a voz: ${t.message}. Liga o hotspot do iPhone e tenta outra vez.") }
+            return "${URL(from).host}: ${t.message}"
         }
     }
 
@@ -145,9 +176,16 @@ object Hey {
             val buf = ShortArray(RATE / 10)
             var lastCallCheck = 0L
             var busy = false
+            var source = Prefs.micSource
+            var effects: List<android.media.audiofx.AudioEffect> = emptyList()
             while (running) {
                 val now = System.currentTimeMillis()
                 if (now - lastCallCheck > 2000) { lastCallCheck = now; busy = BtPhone.inCall() }
+                if (audio != null && source != Prefs.micSource) {
+                    // Mudou o microfone nas Definições: abre outra vez com o novo.
+                    effects.forEach { it.release() }; effects = emptyList()
+                    audio.stop(); audio.release(); audio = null
+                }
                 if (busy || now < pausedUntil) {
                     // Liberta o microfone para a chamada ou para a Siri.
                     audio?.let { it.stop(); it.release() }; audio = null
@@ -155,19 +193,30 @@ object Hey {
                     Thread.sleep(500); continue
                 }
                 if (audio == null) {
-                    audio = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
+                    source = Prefs.micSource
+                    audio = AudioRecord(source, RATE,
                         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, RATE))
                     if (audio.state != AudioRecord.STATE_INITIALIZED) {
                         audio.release(); audio = null
                         status = "O microfone está ocupado por outra app. Tento outra vez daqui a pouco."
                         Thread.sleep(3000); continue
                     }
+                    // Redução de ruído e ganho automático, se o rádio os tiver.
+                    val sid = audio.audioSessionId
+                    effects = listOfNotNull(
+                        if (android.media.audiofx.NoiseSuppressor.isAvailable()) android.media.audiofx.NoiseSuppressor.create(sid) else null,
+                        if (android.media.audiofx.AutomaticGainControl.isAvailable()) android.media.audiofx.AutomaticGainControl.create(sid) else null,
+                    ).onEach { it.enabled = true }
                     audio.startRecording()
                     rec.reset()
                     status = "A ouvir. Diz \"Oi Mercedes\"."
                 }
                 val n = audio.read(buf, 0, buf.size)
-                if (n <= 0) continue
+                if (n <= 0) { status = "O microfone não está a dar som (read=$n)."; Thread.sleep(200); continue }
+                var peak = 0
+                for (i in 0 until n) { val v = kotlin.math.abs(buf[i].toInt()); if (v > peak) peak = v }
+                level = (peak * 20 / 32767).coerceIn(0, 20)
+                frames++
                 // Não se ouve a si próprio enquanto fala.
                 if (Speaker.speaking || System.currentTimeMillis() - Speaker.lastEnd < 300) { rec.reset(); continue }
                 val m = mode
@@ -178,6 +227,7 @@ object Hey {
                 val final = rec.acceptWaveForm(buf, n)
                 val text = norm(if (final) JSONObject(rec.result).optString("text") else JSONObject(rec.partialResult).optString("partial"))
                 if (text.isEmpty()) continue
+                live = text
                 when (m) {
                     Mode.WAKE -> {
                         if (final) lastHeard = text
@@ -185,6 +235,12 @@ object Hey {
                         if (rest != null) {
                             lastHeard = text
                             rec.reset()
+                            if (Prefs.wakeSiri) {
+                                // A Siri percebe melhor e também manda mensagens: passa-lhe o pedido.
+                                pausedUntil = System.currentTimeMillis() + 30_000
+                                BtPhone.voiceAssistant(ctx) { err -> if (err != null) Speaker.say(ctx, "Não deu para abrir a Siri.") }
+                                continue
+                            }
                             mode = Mode.COMMAND; modeUntil = System.currentTimeMillis() + 8000
                             emit(Event.Woke)
                             ctx.startActivity(Intent(ctx, VoicePanelActivity::class.java)
@@ -223,8 +279,9 @@ object Hey {
         val w = text.split(' ').filter { it.isNotBlank() }
         for (i in w.indices) {
             val word = w[i]
-            if (!(word.startsWith("merce") || word.startsWith("merse") || word == "mercedes")) continue
-            if (word.startsWith("merced") || word.startsWith("mersed") || (i > 0 && w[i - 1] in greet)) {
+            val strong = word.startsWith("merced") || word.startsWith("mersed") || word.startsWith("mercez")
+            val afterGreet = i > 0 && w[i - 1] in greet && (word.startsWith("merc") || word.startsWith("mers") || word.startsWith("merz"))
+            if (strong || afterGreet) {
                 return w.drop(i + 1).joinToString(" ")
             }
         }

@@ -53,6 +53,16 @@ object Prefs {
         get() = bool("wake_word")
         set(v) = put("wake_word", v)
 
+    /** Microfone usado pelo "Oi Mercedes" (constante de MediaRecorder.AudioSource). */
+    var micSource: Int
+        get() = sp.getInt("mic_source", android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION)
+        set(v) = sp.edit().putInt("mic_source", v).apply()
+
+    /** Depois de "Oi Mercedes", passar logo à Siri do iPhone em vez de usar os comandos do Carlauncher. */
+    var wakeSiri: Boolean
+        get() = bool("wake_siri")
+        set(v) = put("wake_siri", v)
+
     /** Mostrar o atalho do CarPlay no ecrã inicial (o Hugo para já não o usa). */
     var carplayHome: Boolean
         get() = bool("carplay_home")

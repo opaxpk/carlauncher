@@ -11,12 +11,18 @@ import android.widget.Toast
 class VoiceActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Voice.siri(this)
+        Voice.panel(this)
         finish()
     }
 }
 
 object Voice {
+    /** Abre o painel do "Oi Mercedes" já a ouvir (botão do ecrã inicial ou botão de voz). */
+    fun panel(a: Activity) {
+        a.startActivity(android.content.Intent(a, VoicePanelActivity::class.java).putExtra("manual", true)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+    }
+
     fun siri(a: Activity) {
         Hey.pause(30_000) // a Siri usa o microfone do carro pelo Bluetooth
         BtPhone.voiceAssistant(a) { err ->

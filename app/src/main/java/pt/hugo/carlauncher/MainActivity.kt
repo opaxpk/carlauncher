@@ -215,7 +215,10 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.mediaCard)?.setOnLongClickListener {
             if (Prefs.bluetoothApp.isNotEmpty()) Apps.open(this, Prefs.bluetoothApp); true
         }
-        findViewById<View>(R.id.siri)?.setOnClickListener { Voice.siri(this) }
+        findViewById<View>(R.id.siri)?.apply {
+            setOnClickListener { Voice.panel(this@MainActivity) }
+            setOnLongClickListener { Voice.siri(this@MainActivity); true }
+        }
         findViewById<View>(R.id.phone).setOnClickListener { startActivity(Intent(this, PhoneActivity::class.java)) }
         findViewById<View>(R.id.apps).setOnClickListener { startActivity(Intent(this, AppsActivity::class.java)) }
         findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -242,8 +245,9 @@ class MainActivity : Activity() {
 
     /** Botões de voz (volante ou teclado do rádio, se chegarem ao Android) abrem a Siri. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        Hey.lastKey = android.view.KeyEvent.keyCodeToString(keyCode)
         if (keyCode == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || keyCode == android.view.KeyEvent.KEYCODE_ASSIST ||
-            keyCode == android.view.KeyEvent.KEYCODE_SEARCH) { Voice.siri(this); return true }
+            keyCode == android.view.KeyEvent.KEYCODE_SEARCH) { Voice.panel(this); return true }
         return super.onKeyDown(keyCode, event)
     }
 
