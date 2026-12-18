@@ -181,6 +181,23 @@ class SettingsActivity : Activity() {
             Prefs.wakeWord = on
             if (on) enableWake(wakeNote) else VoiceService.sync(this)
         }
+        toggle("Depois de \"Oi Mercedes\", passar à Siri do iPhone (percebe melhor e manda mensagens)", Prefs.wakeSiri) { Prefs.wakeSiri = it }
+        note("Microfone do rádio a usar (experimenta qual percebe melhor; o texto \"A ouvir agora\" muda ao vivo):")
+        val mics = listOf(
+            android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION to "Reconhecimento de voz (normal)",
+            android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION to "Chamadas (com redução de ruído)",
+            android.media.MediaRecorder.AudioSource.MIC to "Microfone simples",
+            android.media.MediaRecorder.AudioSource.CAMCORDER to "Vídeo",
+        )
+        box.addView(RadioGroup(this).apply {
+            mics.forEach { (src, label) ->
+                addView(RadioButton(this@SettingsActivity).apply {
+                    text = label; id = 200 + src; textSize = Ui.M; setTextColor(getColor(R.color.ink))
+                })
+            }
+            check(200 + Prefs.micSource)
+            setOnCheckedChangeListener { _, id -> Prefs.micSource = id - 200 }
+        })
         button("Descarregar a voz outra vez") { Prefs.wakeWord = true; enableWake(wakeNote) }
         note("Depois de \"Oi Mercedes\" podes dizer: \"Liga à Mãe\", \"Manda mensagem ao João a dizer estou a chegar\", \"Lê as mensagens\", \"Próxima música\", \"Pausa\", \"Abre o mapa\", \"Tema Mínimo\" ou \"Siri\".")
         val mic = note("Teste para o \"Oi Mercedes\": carrega e fala durante 3 segundos.")

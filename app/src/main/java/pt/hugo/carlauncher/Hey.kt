@@ -173,9 +173,16 @@ object Hey {
             val buf = ShortArray(RATE / 10)
             var lastCallCheck = 0L
             var busy = false
+            var source = Prefs.micSource
+            var effects: List<android.media.audiofx.AudioEffect> = emptyList()
             while (running) {
                 val now = System.currentTimeMillis()
                 if (now - lastCallCheck > 2000) { lastCallCheck = now; busy = BtPhone.inCall() }
+                if (audio != null && source != Prefs.micSource) {
+                    // Mudou o microfone nas Definições: abre outra vez com o novo.
+                    effects.forEach { it.release() }; effects = emptyList()
+                    audio.stop(); audio.release(); audio = null
+                }
                 if (busy || now < pausedUntil) {
                     // Liberta o microfone para a chamada ou para a Siri.
                     audio?.let { it.stop(); it.release() }; audio = null
@@ -183,13 +190,20 @@ object Hey {
                     Thread.sleep(500); continue
                 }
                 if (audio == null) {
-                    audio = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
+                    source = Prefs.micSource
+                    audio = AudioRecord(source, RATE,
                         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, RATE))
                     if (audio.state != AudioRecord.STATE_INITIALIZED) {
                         audio.release(); audio = null
                         status = "O microfone está ocupado por outra app. Tento outra vez daqui a pouco."
                         Thread.sleep(3000); continue
                     }
+                    // Redução de ruído e ganho automático, se o rádio os tiver.
+                    val sid = audio.audioSessionId
+                    effects = listOfNotNull(
+                        if (android.media.audiofx.NoiseSuppressor.isAvailable()) android.media.audiofx.NoiseSuppressor.create(sid) else null,
+                        if (android.media.audiofx.AutomaticGainControl.isAvailable()) android.media.audiofx.AutomaticGainControl.create(sid) else null,
+                    ).onEach { it.enabled = true }
                     audio.startRecording()
                     rec.reset()
                     status = "A ouvir. Diz \"Oi Mercedes\"."
@@ -218,6 +232,12 @@ object Hey {
                         if (rest != null) {
                             lastHeard = text
                             rec.reset()
+                            if (Prefs.wakeSiri) {
+                                // A Siri percebe melhor e também manda mensagens: passa-lhe o pedido.
+                                pausedUntil = System.currentTimeMillis() + 30_000
+                                BtPhone.voiceAssistant(ctx) { err -> if (err != null) Speaker.say(ctx, "Não deu para abrir a Siri.") }
+                                continue
+                            }
                             mode = Mode.COMMAND; modeUntil = System.currentTimeMillis() + 8000
                             emit(Event.Woke)
                             ctx.startActivity(Intent(ctx, VoicePanelActivity::class.java)
