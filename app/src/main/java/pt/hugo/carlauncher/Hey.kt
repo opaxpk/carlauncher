@@ -51,6 +51,10 @@ object Hey {
     @Volatile var status = "Desligado."
     /** Última frase ouvida (ajuda a perceber como o rádio ouve "Oi Mercedes"). */
     @Volatile var lastHeard = ""
+    /** O que está a ouvir agora e o volume do microfone (0 a 20), para as Definições. */
+    @Volatile var live = ""
+    @Volatile var level = 0
+    @Volatile var frames = 0L
 
     fun modelDir(ctx: Context) = File(ctx.filesDir, "vosk-pt")
     fun hasModel(ctx: Context) = File(modelDir(ctx), "am").isDirectory || File(modelDir(ctx), "conf").isDirectory
@@ -167,7 +171,11 @@ object Hey {
                     status = "A ouvir. Diz \"Oi Mercedes\"."
                 }
                 val n = audio.read(buf, 0, buf.size)
-                if (n <= 0) continue
+                if (n <= 0) { status = "O microfone não está a dar som (read=$n)."; Thread.sleep(200); continue }
+                var peak = 0
+                for (i in 0 until n) { val v = kotlin.math.abs(buf[i].toInt()); if (v > peak) peak = v }
+                level = (peak * 20 / 32767).coerceIn(0, 20)
+                frames++
                 // Não se ouve a si próprio enquanto fala.
                 if (Speaker.speaking || System.currentTimeMillis() - Speaker.lastEnd < 300) { rec.reset(); continue }
                 val m = mode
@@ -178,6 +186,7 @@ object Hey {
                 val final = rec.acceptWaveForm(buf, n)
                 val text = norm(if (final) JSONObject(rec.result).optString("text") else JSONObject(rec.partialResult).optString("partial"))
                 if (text.isEmpty()) continue
+                live = text
                 when (m) {
                     Mode.WAKE -> {
                         if (final) lastHeard = text
@@ -223,8 +232,9 @@ object Hey {
         val w = text.split(' ').filter { it.isNotBlank() }
         for (i in w.indices) {
             val word = w[i]
-            if (!(word.startsWith("merce") || word.startsWith("merse") || word == "mercedes")) continue
-            if (word.startsWith("merced") || word.startsWith("mersed") || (i > 0 && w[i - 1] in greet)) {
+            val strong = word.startsWith("merced") || word.startsWith("mersed") || word.startsWith("mercez")
+            val afterGreet = i > 0 && w[i - 1] in greet && (word.startsWith("merc") || word.startsWith("mers") || word.startsWith("merz"))
+            if (strong || afterGreet) {
                 return w.drop(i + 1).joinToString(" ")
             }
         }

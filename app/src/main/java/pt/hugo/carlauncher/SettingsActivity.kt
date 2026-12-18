@@ -284,7 +284,10 @@ class SettingsActivity : Activity() {
         if (!downloading) heyNote?.text = when {
             !Prefs.wakeWord -> "Desligado."
             !Hey.hasModel(this) -> "Falta descarregar a voz portuguesa (cerca de 30 MB). Liga o hotspot do iPhone e volta a ligar o interruptor."
-            else -> Hey.status + (if (Hey.lastHeard.isNotEmpty()) "\nÚltima coisa que ouvi: \"${Hey.lastHeard}\"" else "")
+            else -> Hey.status +
+                "\nMicrofone: " + "█".repeat(Hey.level).ifEmpty { "(silêncio)" } + "  · blocos de som: ${Hey.frames}" +
+                "\nA ouvir agora: \"${Hey.live}\"" +
+                (if (Hey.lastHeard.isNotEmpty()) "\nÚltima frase completa: \"${Hey.lastHeard}\"" else "")
         }
         msgStatus?.text = "Mensagens: " + BtMessages.status
         val chips = listOf(
