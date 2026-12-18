@@ -48,6 +48,16 @@ object Prefs {
         get() = bool("read_messages", false)
         set(v) = put("read_messages", v)
 
+    /** "Oi Mercedes" ligado (ouve sempre o microfone). */
+    var wakeWord: Boolean
+        get() = bool("wake_word")
+        set(v) = put("wake_word", v)
+
+    /** Mostrar o atalho do CarPlay no ecrã inicial (o Hugo para já não o usa). */
+    var carplayHome: Boolean
+        get() = bool("carplay_home")
+        set(v) = put("carplay_home", v)
+
     /** Respostas rápidas às mensagens, uma por linha. */
     var quickReplies: List<String>
         get() = str("quick_replies", "Estou a conduzir, ligo já\nOk 👍\nJá estou a chegar").split('\n').filter { it.isNotBlank() }

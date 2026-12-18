@@ -16,6 +16,8 @@ android {
         targetSdk = 29
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        // O rádio é ARM: deixar de fora as bibliotecas x86 do reconhecimento de voz poupa uns 20 MB.
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
     signingConfigs {
@@ -67,4 +69,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16")
     testImplementation("androidx.test:core:1.6.1")
+}
+
+dependencies {
+    // "Oi Mercedes": reconhecimento de voz em português sem internet.
+    implementation("com.alphacephei:vosk-android:0.3.75")
 }

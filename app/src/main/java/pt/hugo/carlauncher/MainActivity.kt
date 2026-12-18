@@ -386,8 +386,8 @@ class MainActivity : Activity() {
         MediaHub.add(mediaListener)
         BtMessages.add(messageListener)
         navText?.text = if (mapPackage() == null) "Escolher app de mapas" else "Navegar"
-        // O carro não tem CarPlay de origem: o atalho só aparece se houver uma app escolhida nas Definições.
-        findViewById<View>(R.id.carplay)?.let { Ui.hide(it, Prefs.carplayApp.isEmpty()) }
+        // O atalho do CarPlay só aparece se houver uma app escolhida e se estiver ligado nas Definições.
+        findViewById<View>(R.id.carplay)?.let { Ui.hide(it, Prefs.carplayApp.isEmpty() || !Prefs.carplayHome) }
         carplaySub?.text = if (Prefs.carplayApp.isEmpty()) "" else Apps.label(this, Prefs.carplayApp)
         mapPanel?.headingUp = Prefs.mapHeadingUp
         h.post(ticker)
