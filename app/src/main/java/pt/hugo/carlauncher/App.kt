@@ -18,6 +18,21 @@ class App : Application() {
         if (!Prefs.bool("mcu_default_v1")) { Prefs.source = "mcu"; Prefs.put("mcu_default_v1", true) }
         CarHub.start(this)
         MediaHub.start(this)
+        BtMessages.start(this)
+        BtPhone.warmUp(this)
+        // Chamadas a entrar: o ecrã do Carlauncher só aparece se estiver ligado nas Definições
+        // (por defeito fica o ecrã de chamadas do próprio rádio).
+        registerReceiver(object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: android.content.Intent) {
+                if (!Prefs.callScreen) return
+                @Suppress("DEPRECATION") val info = BtPhone.callInfo(i.getParcelableExtra<android.os.Parcelable>(BtPhone.EXTRA_CALL)) ?: return
+                if (info.first == BtPhone.STATE_INCOMING || info.first == BtPhone.STATE_WAITING) {
+                    startActivity(android.content.Intent(c, CallActivity::class.java)
+                        .putExtra("incoming", true).putExtra("number", info.second).putExtra("name", "A ligar…")
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                }
+            }
+        }, android.content.IntentFilter(BtPhone.ACTION_CALL_CHANGED))
         // A barra flutuante só aparece quando nenhum ecrã do launcher está à frente.
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(a: Activity) {

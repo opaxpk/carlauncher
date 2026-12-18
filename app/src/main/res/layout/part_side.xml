@@ -35,6 +35,19 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/siri"
+        style="@style/Tile">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_mic" />
+
+        <TextView
+            style="@style/TileText"
+            android:text="Siri" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/bt"
         style="@style/Tile">
 

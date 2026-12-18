@@ -72,4 +72,34 @@ object BtPhone {
             done(if (r == false) "O telemóvel não abriu o assistente." else null)
         } catch (t: Throwable) { done("Não deu: " + t.message) }
     }
+
+    /** Atende a chamada que está a tocar. */
+    fun accept(ctx: Context) = withProxy(ctx) { p ->
+        val dev = p?.let { device(it) } ?: return@withProxy
+        try { method(p, "acceptCall")?.invoke(p, dev, 0) } catch (_: Throwable) {}
+    }
+
+    /** Rejeita a chamada que está a tocar. */
+    fun reject(ctx: Context) = withProxy(ctx) { p ->
+        val dev = p?.let { device(it) } ?: return@withProxy
+        try { method(p, "rejectCall")?.invoke(p, dev) } catch (_: Throwable) {}
+    }
+
+    /** Liga já ao serviço, para as chamadas a entrar serem vistas desde o arranque. */
+    fun warmUp(ctx: Context) = withProxy(ctx) {}
+
+    // Avisos do sistema sobre chamadas (constantes internas de BluetoothHeadsetClient).
+    const val ACTION_CALL_CHANGED = "android.bluetooth.headsetclient.profile.action.AG_CALL_CHANGED"
+    const val EXTRA_CALL = "android.bluetooth.headsetclient.extra.CALL"
+    const val STATE_INCOMING = 4
+    const val STATE_WAITING = 5
+    const val STATE_TERMINATED = 7
+
+    /** Estado e número de uma chamada vinda num aviso do sistema. */
+    fun callInfo(call: Any?): Pair<Int, String>? = try {
+        val c = call ?: return null
+        val st = c.javaClass.getMethod("getState").invoke(c) as Int
+        val num = c.javaClass.getMethod("getNumber").invoke(c) as? String ?: ""
+        st to num
+    } catch (_: Throwable) { null }
 }

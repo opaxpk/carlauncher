@@ -28,6 +28,7 @@ class SettingsActivity : Activity() {
     private lateinit var fieldsView: TextView
     private val h = Handler(Looper.getMainLooper())
     private val fields = mutableMapOf<String, EditText>()
+    private var msgStatus: TextView? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -148,6 +149,26 @@ class SettingsActivity : Activity() {
         })
         button("Dar permissão para mostrar por cima") { SysScreens.openOverlayPermission(this) }
 
+        heading("Telefone, mensagens e voz", colRight)
+        fun toggle(t: String, on: Boolean, set: (Boolean) -> Unit) = box.addView(Switch(this).apply {
+            text = t; textSize = Ui.M; setTextColor(getColor(R.color.ink))
+            isChecked = on; minHeight = dp(48)
+            setOnCheckedChangeListener { _, v -> set(v) }
+        })
+        toggle("Usar o ecrã de chamadas do Carlauncher (atender e rejeitar)", Prefs.callScreen) { Prefs.callScreen = it }
+        note("Desligado por defeito: o rádio já tem o seu ecrã de chamadas, que passa por cima de tudo. Liga para experimentar o nosso.")
+        toggle("Ler mensagens novas em voz alta", Prefs.readMessages) { Prefs.readMessages = it }
+        msgStatus = note("")
+        note("Para as mensagens chegarem: no iPhone, Definições › Bluetooth › (i) do rádio › ligar \"Mostrar notificações\".")
+        button("Abrir a Siri") { Voice.siri(this) }
+        val mic = note("Teste para o \"Oi Mercedes\": carrega e fala durante 3 segundos.")
+        button("Testar microfone") {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 7)
+                mic.text = "Autoriza o microfone e carrega outra vez."
+            } else Thread { MicTest.run { r -> runOnUiThread { mic.text = r } } }.start()
+        }
+
         heading("Dados do carro", colRight)
         val group = RadioGroup(this)
         val mcu = RadioButton(this).apply { text = "Dados reais do carro (MCU do rádio)"; id = 3; textSize = Ui.M; setTextColor(getColor(R.color.ink)) }
@@ -239,6 +260,7 @@ class SettingsActivity : Activity() {
     override fun onPause() { h.removeCallbacks(tick); super.onPause() }
 
     private fun refresh() {
+        msgStatus?.text = "Mensagens: " + BtMessages.status
         val chips = listOf(
             "Acesso às notificações" to MediaHub.accessGranted(this),
             "Mostrar por cima de apps" to OverlayService.allowed(this),
