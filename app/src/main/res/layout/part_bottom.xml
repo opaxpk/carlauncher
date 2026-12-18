@@ -25,6 +25,26 @@
             android:text="Telefone"
             android:textSize="14sp" />
     </LinearLayout>
+<LinearLayout
+        android:id="@+id/siri"
+        android:layout_width="104dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/tile"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <ImageView
+            style="@style/TileIcon"
+            android:src="@drawable/ic_mic" />
+
+        <TextView
+            style="@style/TileText"
+            android:layout_marginStart="0dp"
+            android:layout_marginTop="4dp"
+            android:text="Siri"
+            android:textSize="14sp" />
+    </LinearLayout>
     <LinearLayout
         android:id="@+id/map"
         android:layout_width="104dp"

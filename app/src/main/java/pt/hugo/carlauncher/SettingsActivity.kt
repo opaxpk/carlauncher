@@ -28,6 +28,7 @@ class SettingsActivity : Activity() {
     private lateinit var fieldsView: TextView
     private val h = Handler(Looper.getMainLooper())
     private val fields = mutableMapOf<String, EditText>()
+    private var msgStatus: TextView? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -111,6 +112,11 @@ class SettingsActivity : Activity() {
         status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         box.addView(status)
 
+        heading("Atualizações", colLeft)
+        val upd = note("Versão instalada: " + Updater.current(this) + ". Procura e instala versões novas sem precisares do link.")
+        button("Procurar atualização") { checkUpdate(upd) }
+        button("Autorizar o Carlauncher a instalar atualizações") { Updater.askPermission(this) }
+
         heading("Launcher", colLeft)
         note("Para o rádio abrir sempre este ecrã ao ligar, escolhe o Carlauncher como ecrã principal.")
         button("Escolher launcher predefinido") { SysScreens.openHomeChooser(this) }
@@ -142,6 +148,26 @@ class SettingsActivity : Activity() {
             setOnCheckedChangeListener { _, on -> Prefs.overlay = on }
         })
         button("Dar permissão para mostrar por cima") { SysScreens.openOverlayPermission(this) }
+
+        heading("Telefone, mensagens e voz", colRight)
+        fun toggle(t: String, on: Boolean, set: (Boolean) -> Unit) = box.addView(Switch(this).apply {
+            text = t; textSize = Ui.M; setTextColor(getColor(R.color.ink))
+            isChecked = on; minHeight = dp(48)
+            setOnCheckedChangeListener { _, v -> set(v) }
+        })
+        toggle("Usar o ecrã de chamadas do Carlauncher (atender e rejeitar)", Prefs.callScreen) { Prefs.callScreen = it }
+        note("Desligado por defeito: o rádio já tem o seu ecrã de chamadas, que passa por cima de tudo. Liga para experimentar o nosso.")
+        toggle("Ler mensagens novas em voz alta", Prefs.readMessages) { Prefs.readMessages = it }
+        msgStatus = note("")
+        note("Para as mensagens chegarem: no iPhone, Definições › Bluetooth › (i) do rádio › ligar \"Mostrar notificações\".")
+        button("Abrir a Siri") { Voice.siri(this) }
+        val mic = note("Teste para o \"Oi Mercedes\": carrega e fala durante 3 segundos.")
+        button("Testar microfone") {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 7)
+                mic.text = "Autoriza o microfone e carrega outra vez."
+            } else Thread { MicTest.run { r -> runOnUiThread { mic.text = r } } }.start()
+        }
 
         heading("Dados do carro", colRight)
         val group = RadioGroup(this)
@@ -195,6 +221,34 @@ class SettingsActivity : Activity() {
         note("Carlauncher " + packageManager.getPackageInfo(packageName, 0).versionName)
     }
 
+    private fun checkUpdate(info: TextView) {
+        info.text = "A procurar…"
+        Thread {
+            val latest = Updater.latest()
+            val cur = Updater.current(this)
+            runOnUiThread {
+                when {
+                    latest == null -> info.text = "Não deu para ver a última versão. O rádio tem internet?"
+                    latest.version <= cur -> info.text = "Já tens a versão mais recente ($cur)."
+                    !Updater.canInstall(this) -> {
+                        info.text = "Há a versão ${latest.version}. Primeiro autoriza o Carlauncher a instalar apps (abre já), depois carrega outra vez em Procurar atualização."
+                        Updater.askPermission(this)
+                    }
+                    else -> {
+                        info.text = "A descarregar a versão ${latest.version}…"
+                        Thread {
+                            val f = Updater.download(this) { pc -> runOnUiThread { info.text = "A descarregar a versão ${latest.version}… $pc %" } }
+                            runOnUiThread {
+                                if (f == null) info.text = "A descarga falhou. Tenta outra vez."
+                                else { info.text = "Descarregada. Carrega em Instalar no ecrã do Android."; Updater.install(this) }
+                            }
+                        }.start()
+                    }
+                }
+            }
+        }.start()
+    }
+
     private fun pick(target: String) =
         startActivity(Intent(this, AppsActivity::class.java).putExtra(AppsActivity.PICK, target))
 
@@ -206,6 +260,7 @@ class SettingsActivity : Activity() {
     override fun onPause() { h.removeCallbacks(tick); super.onPause() }
 
     private fun refresh() {
+        msgStatus?.text = "Mensagens: " + BtMessages.status
         val chips = listOf(
             "Acesso às notificações" to MediaHub.accessGranted(this),
             "Mostrar por cima de apps" to OverlayService.allowed(this),

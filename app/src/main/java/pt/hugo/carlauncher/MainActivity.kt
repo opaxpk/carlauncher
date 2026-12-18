@@ -71,6 +71,7 @@ class MainActivity : Activity() {
         odo?.text = listOfNotNull(
             if (d.odometerKm >= 0) "Total %,d km".format(pt, d.odometerKm) else null,
             if (d.fuelL >= 0) "${d.fuelL} L" else null,
+            d.outTemp?.let { "%.1f °C lá fora".format(pt, it) },
             if (gear == null) d.gear.ifEmpty { null } else null,
         ).joinToString(" · ")
         gear?.text = d.gear
@@ -97,7 +98,7 @@ class MainActivity : Activity() {
             if (d.belt == false) "Cinto por apertar" to R.color.warn else null,
             if (d.handbrake) "Travão de mão" to R.color.warn else null,
             if (d.brake) "Travão" to R.color.mute else null,
-            if (d.highBeam) "Máximos" to R.color.acc else if (d.lowBeam) "Médios" to R.color.ok else null,
+            if (d.highBeam) "Máximos" to R.color.acc else if (d.lowBeam) "Faróis ligados" to R.color.ok else null,
         )
         val sb = android.text.SpannableStringBuilder()
         parts.forEachIndexed { i, (t, c) ->
@@ -167,7 +168,6 @@ class MainActivity : Activity() {
             val mp = MapPanel(this, holder)
             mapPanel = mp
             if (mp.hasPermission()) mp.enableLocation()
-            else requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 2)
             findViewById<View>(R.id.recenter).setOnClickListener { mp.recenter() }
             expand?.setOnClickListener { setFullMap(!Prefs.bool("map_full")) }
             setFullMap(Prefs.bool("map_full"))
@@ -215,9 +215,17 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.mediaCard)?.setOnLongClickListener {
             if (Prefs.bluetoothApp.isNotEmpty()) Apps.open(this, Prefs.bluetoothApp); true
         }
+        findViewById<View>(R.id.siri)?.setOnClickListener { Voice.siri(this) }
         findViewById<View>(R.id.phone).setOnClickListener { startActivity(Intent(this, PhoneActivity::class.java)) }
         findViewById<View>(R.id.apps).setOnClickListener { startActivity(Intent(this, AppsActivity::class.java)) }
         findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+
+        // Permissões em falta: localização (mapa) e mensagens (ler e responder pelo Bluetooth).
+        val need = listOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            android.Manifest.permission.RECEIVE_SMS, android.Manifest.permission.SEND_SMS,
+        ).filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 2)
 
         // Deslizar o dedo para o lado troca de tema (no tema Mapa, fora do mapa, que se arrasta).
         swipe = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
@@ -230,6 +238,63 @@ class MainActivity : Activity() {
                 return true
             }
         })
+    }
+
+    /** Botões de voz (volante ou teclado do rádio, se chegarem ao Android) abrem a Siri. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || keyCode == android.view.KeyEvent.KEYCODE_ASSIST ||
+            keyCode == android.view.KeyEvent.KEYCODE_SEARCH) { Voice.siri(this); return true }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    // ----- mensagens -----
+
+    private var banner: View? = null
+    private val hideBanner = Runnable { banner?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }; banner = null }
+    private val messageListener: (BtMessages.Msg) -> Unit = { m -> showMessage(m) }
+
+    /** Faixa por cima do ecrã com a mensagem nova, botão para ouvir e respostas rápidas. */
+    private fun showMessage(m: BtMessages.Msg) {
+        hideBanner.run()
+        if (Prefs.readMessages) BtMessages.speak(this, m)
+        val d = { v: Int -> Ui.dp(this, v) }
+        val card = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.scrim)
+            setPadding(d(20), d(14), d(20), d(14))
+            elevation = d(8).toFloat()
+        }
+        card.addView(TextView(this).apply {
+            text = m.name; textSize = Ui.L; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(getColor(R.color.ink))
+        })
+        card.addView(TextView(this).apply {
+            text = m.text; textSize = Ui.M; setTextColor(getColor(R.color.mute)); maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        val row = android.widget.LinearLayout(this).apply { setPadding(0, d(10), 0, 0) }
+        fun chip(t: String, accent: Boolean = false, onClick: () -> Unit) = row.addView(TextView(this).apply {
+            text = t; textSize = Ui.M; typeface = android.graphics.Typeface.DEFAULT_BOLD; setTextColor(getColor(R.color.ink))
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(if (accent) R.drawable.tile_accent else R.drawable.btn_text)
+            setPadding(d(16), 0, d(16), 0)
+            setOnClickListener { onClick() }
+        }, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, d(56)).apply { marginEnd = d(8) })
+        fun send(t: String) {
+            val err = BtMessages.reply(this, m.number, t)
+            android.widget.Toast.makeText(this, err ?: "Resposta enviada", android.widget.Toast.LENGTH_SHORT).show()
+            hideBanner.run()
+        }
+        chip("Ouvir", true) { BtMessages.speak(this, m) }
+        Prefs.quickReplies.forEach { r -> chip(r) { send(r) } }
+        chip("Fechar") { hideBanner.run() }
+        card.addView(row)
+        val root = findViewById<android.widget.FrameLayout>(android.R.id.content)
+        root.addView(card, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply { topMargin = d(16) })
+        banner = card
+        h.removeCallbacks(hideBanner)
+        h.postDelayed(hideBanner, 25_000)
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -319,6 +384,7 @@ class MainActivity : Activity() {
         MediaHub.refresh(this)
         CarHub.add(carListener)
         MediaHub.add(mediaListener)
+        BtMessages.add(messageListener)
         navText?.text = if (mapPackage() == null) "Escolher app de mapas" else "Navegar"
         // O carro não tem CarPlay de origem: o atalho só aparece se houver uma app escolhida nas Definições.
         findViewById<View>(R.id.carplay)?.let { Ui.hide(it, Prefs.carplayApp.isEmpty()) }
@@ -331,6 +397,7 @@ class MainActivity : Activity() {
         mapPanel?.onPause()
         CarHub.remove(carListener)
         MediaHub.remove(mediaListener)
+        BtMessages.remove(messageListener)
         h.removeCallbacks(ticker)
         super.onPause()
     }

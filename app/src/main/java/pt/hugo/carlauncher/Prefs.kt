@@ -38,6 +38,21 @@ object Prefs {
         get() = bool("automatic", false)
         set(v) = put("automatic", v)
 
+    /** Ecrã do Carlauncher para chamadas a entrar (por defeito usa-se o do rádio). */
+    var callScreen: Boolean
+        get() = bool("call_screen", false)
+        set(v) = put("call_screen", v)
+
+    /** Ler as mensagens em voz alta quando chegam. */
+    var readMessages: Boolean
+        get() = bool("read_messages", false)
+        set(v) = put("read_messages", v)
+
+    /** Respostas rápidas às mensagens, uma por linha. */
+    var quickReplies: List<String>
+        get() = str("quick_replies", "Estou a conduzir, ligo já\nOk 👍\nJá estou a chegar").split('\n').filter { it.isNotBlank() }
+        set(v) = put("quick_replies", v.joinToString("\n"))
+
     /** Tema do ecrã inicial (ver Themes). */
     var theme: String
         get() = str("theme", "mapa")
