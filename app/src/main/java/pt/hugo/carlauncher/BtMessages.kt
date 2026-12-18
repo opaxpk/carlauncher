@@ -65,7 +65,7 @@ object BtMessages {
                     else "Ligado ao telemóvel. À espera de mensagens."
                 }
                 override fun onServiceDisconnected(profile: Int) { proxy = null }
-            }, MAP_CLIENT).let { ok -> if (!ok) status = "Este rádio não tem o perfil de mensagens (MAP) ligado." }
+            }, MAP_CLIENT).let { ok -> if (ok != true) status = "Este rádio não tem o perfil de mensagens (MAP) ligado." }
         } catch (t: Throwable) { status = "Este rádio não deixa usar o perfil de mensagens: ${t.message}" }
     }
 
