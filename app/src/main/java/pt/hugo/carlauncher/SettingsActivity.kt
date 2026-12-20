@@ -300,7 +300,7 @@ class SettingsActivity : Activity() {
 
     private fun refresh() {
         if (!downloading) heyNote?.text = when {
-            !Prefs.wakeWord -> "Desligado."
+            !Prefs.wakeWord -> Hey.downloadError.ifEmpty { "Desligado." }
             !Hey.hasModel(this) && Hey.downloadError.isNotEmpty() -> Hey.downloadError
             !Hey.hasModel(this) -> "Falta descarregar a voz portuguesa (cerca de 30 MB). Liga o hotspot do iPhone e volta a ligar o interruptor."
             else -> Hey.status +

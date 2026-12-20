@@ -14,6 +14,8 @@ object Prefs {
     fun str(key: String, def: String = ""): String = sp.getString(key, def) ?: def
     fun put(key: String, value: String) = sp.edit().putString(key, value).apply()
     fun bool(key: String, def: Boolean = false): Boolean = sp.getBoolean(key, def)
+    /** Grava já no disco (para marcas que têm de sobreviver a um fecho brusco da app). */
+    fun putNow(key: String, value: Boolean) { sp.edit().putBoolean(key, value).commit() }
     fun put(key: String, value: Boolean) = sp.edit().putBoolean(key, value).apply()
 
     /** "mcu" (dados reais), "demo" ou "broadcast". */

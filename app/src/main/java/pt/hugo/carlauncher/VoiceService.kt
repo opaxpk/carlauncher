@@ -32,7 +32,7 @@ class VoiceService : Service() {
     override fun onDestroy() { Hey.stop(); super.onDestroy() }
 
     companion object {
-        fun canRun(ctx: Context) = Prefs.wakeWord && Hey.hasModel(ctx) &&
+        fun canRun(ctx: Context) = !Hey.crashedLastTime() && Prefs.wakeWord && Hey.hasModel(ctx) &&
             ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
         /** Liga ou desliga conforme as Definições. */

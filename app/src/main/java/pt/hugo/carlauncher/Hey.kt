@@ -139,6 +139,17 @@ object Hey {
         }
     }
 
+    const val STARTING = "vosk_starting"
+
+    /** A última vez que a voz arrancou, a app fechou-se? Então desliga o "Oi Mercedes". */
+    fun crashedLastTime(): Boolean {
+        if (!Prefs.bool(STARTING)) return false
+        Prefs.putNow(STARTING, false)
+        Prefs.wakeWord = false
+        downloadError = "Na última vez o rádio fechou a app ao arrancar a voz, por isso desliguei o \"Oi Mercedes\". Experimenta outro microfone antes de o voltar a ligar."
+        return true
+    }
+
     fun start(ctx: Context) {
         if (running) return
         if (!hasModel(ctx)) { status = "Falta descarregar a voz portuguesa."; return }
@@ -170,6 +181,9 @@ object Hey {
         try {
             status = "A preparar a voz…"
             LibVosk.setLogLevel(LogLevel.WARNINGS)
+            // Marca de segurança: se a app fechar a meio de arrancar a voz, no arranque seguinte
+            // o "Oi Mercedes" desliga-se sozinho em vez de fechar a app outra vez.
+            Prefs.putNow(STARTING, true)
             model = Model(modelDir(ctx).absolutePath)
             rec = Recognizer(model, RATE.toFloat())
             val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -217,6 +231,7 @@ object Hey {
                 for (i in 0 until n) { val v = kotlin.math.abs(buf[i].toInt()); if (v > peak) peak = v }
                 level = (peak * 20 / 32767).coerceIn(0, 20)
                 frames++
+                if (frames == 100L) Prefs.putNow(STARTING, false)
                 // Não se ouve a si próprio enquanto fala.
                 if (Speaker.speaking || System.currentTimeMillis() - Speaker.lastEnd < 300) { rec.reset(); continue }
                 val m = mode
